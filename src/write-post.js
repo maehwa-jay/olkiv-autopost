@@ -11,6 +11,13 @@ export const SlideSchema = z.object({
   tag: z.string(),
   title: z.string(),
   body: z.string(),
+  narration: z.string().optional(),
+});
+
+export const AudioSchema = z.object({
+  music: z.enum(["calm", "warm", "upbeat", "tech", "none"]),
+  narration: z.boolean(),
+  reason: z.string(),
 });
 
 export const PostSchema = z.object({
@@ -19,9 +26,10 @@ export const PostSchema = z.object({
   threads_text: z.string(),
   instagram_caption: z.string(),
   hashtags: z.array(z.string()),
+  audio: AudioSchema.optional(),
 });
 
-function jsonSchema(formats) {
+function jsonSchema(formats, reelDay) {
   const str = (description) => ({ type: "string", description });
   return {
     type: "object",
@@ -37,16 +45,32 @@ function jsonSchema(formats) {
             tag: str("cover에만: 작은 태그 8자 이내 (예: 업무 자동화 팁). 나머지는 빈 문자열"),
             title: str("큰 제목. 줄바꿈은 \\n. 한 줄 12자 이내"),
             body: str("보조 설명. cover는 40자 이내, point는 80자 이내, cta는 50자 이내"),
+            ...(reelDay ? { narration: str("이 장면에서 읽을 나레이션 (말하듯 자연스럽게, 30자 안팎). 나레이션을 쓰지 않으면 빈 문자열") } : {}),
           },
-          required: ["kind", "tag", "title", "body"],
+          required: ["kind", "tag", "title", "body", ...(reelDay ? ["narration"] : [])],
           additionalProperties: false,
         },
       },
       threads_text: str("Threads 본문, 해시태그 최대 1개 포함, 공백 포함 450자 이내"),
       instagram_caption: str("Instagram 캡션 본문 (해시태그 제외), 600자 이내"),
       hashtags: { type: "array", items: { type: "string" }, description: "Instagram 해시태그 8~15개, # 포함" },
+      ...(reelDay
+        ? {
+            audio: {
+              type: "object",
+              description: "이 릴스의 소리 연출",
+              properties: {
+                music: { type: "string", enum: ["calm", "warm", "upbeat", "tech", "none"], description: "배경음악 분위기" },
+                narration: { type: "boolean", description: "나레이션을 넣을지" },
+                reason: str("음악과 나레이션을 이렇게 정한 이유 한두 문장"),
+              },
+              required: ["music", "narration", "reason"],
+              additionalProperties: false,
+            },
+          }
+        : {}),
     },
-    required: ["format", "slides", "threads_text", "instagram_caption", "hashtags"],
+    required: ["format", "slides", "threads_text", "instagram_caption", "hashtags", ...(reelDay ? ["audio"] : [])],
     additionalProperties: false,
   };
 }
@@ -66,7 +90,14 @@ const FORMAT_GUIDE = {
   reel: `오늘은 릴스(세로 영상) 날입니다. format은 reel입니다.
 slides는 cover 1개 → point 2~4개 → cta 1개 (총 4~6장면). 장면당 3~4초만 보이므로 아주 짧게 씁니다.
 제목은 한 줄 10자 이내 2줄까지, body는 40자 이내. cta의 title은 문의를 부르는 한 마디로 씁니다.
-캡션 첫 줄은 영상을 끝까지 보고 싶게 만드는 한 문장으로 씁니다.`,
+캡션 첫 줄은 영상을 끝까지 보고 싶게 만드는 한 문장으로 씁니다.
+
+소리 연출(audio)도 이 릴스에 맞게 판단하세요.
+- music: calm(차분, 공감·고민), warm(따뜻, 사람 이야기·가상 사례), upbeat(경쾌, 팁·변화), tech(테크, 제작 사례·자동화 시연), none(음악 없이 나레이션만 또렷하게 들려야 할 때)
+- narration: 화면 글만으로 전달이 어렵거나 단계·방법을 설명하는 릴스면 true. 한 문장 훅이나 분위기 위주면 false.
+- 나레이션을 넣으면 장면마다 narration에 화면 글을 그대로 읽지 말고 보완하는 말을 씁니다. 장면당 2~4초 분량(30자 안팎).
+  첫 장면은 질문이나 공감으로 시작하고, 마지막 장면은 문의를 부드럽게 권합니다. 없는 사실은 말하지 않습니다.
+- 나레이션을 넣지 않으면 모든 narration은 빈 문자열입니다.`,
 };
 
 function cliArgs(schema) {
@@ -126,7 +157,8 @@ export function normalize(post) {
     format = "single";
     slides = [cover];
   }
-  return { ...post, format, slides };
+  const audio = format === "reel" ? post.audio || { music: "calm", narration: false, reason: "기본값" } : undefined;
+  return { ...post, format, slides, audio };
 }
 
 export async function writePost({ brand, topic, recentHeadlines, reelDay }) {
@@ -141,7 +173,7 @@ export async function writePost({ brand, topic, recentHeadlines, reelDay }) {
 
 오늘 주제로 게시물 하나를 작성하세요. 최근 제목과 겹치는 표현은 피하세요.`;
 
-  const result = await runClaude(prompt, jsonSchema(formats));
+  const result = await runClaude(prompt, jsonSchema(formats, reelDay));
   const post = normalize(PostSchema.parse(result.structured_output));
   return {
     post,

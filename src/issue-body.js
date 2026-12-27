@@ -12,6 +12,21 @@ function preview(media, url) {
   return media.images.map((f) => `<img src="${url(f)}" width="${media.images.length > 1 ? 220 : 360}" alt="${f}">`).join(" ");
 }
 
+const MUSIC_LABEL = { calm: "차분", warm: "따뜻", upbeat: "경쾌", tech: "테크" };
+
+function audioSection(post, media) {
+  if (media.type !== "reel") return "";
+  const a = media.audio || {};
+  const music = a.music
+    ? `${MUSIC_LABEL[a.music.mood] || a.music.mood} (${a.music.source === "library" ? `brand/music 음원: ${a.music.file}` : "자체 합성, 저작권 없음"})`
+    : "없음";
+  const narration = a.narration ? `있음 (${a.narration.engine} · ${a.narration.voice})` : a.note ? `생략: ${a.note}` : "없음";
+  const script = a.narration
+    ? `\n<details><summary>나레이션 대본</summary>\n\n${post.slides.map((s, i) => `${i + 1}. ${s.narration || "(없음)"}`).join("\n")}\n</details>\n`
+    : "";
+  return `\n**소리**: 음악 ${music} · 나레이션 ${narration}\n> Claude의 판단: ${post.audio?.reason || "-"}\n${script}`;
+}
+
 export function buildIssueBody({ date, topic, post, media, url }) {
   const caption = `${post.instagram_caption}\n\n${post.hashtags.join(" ")}`;
   const count = media.type === "carousel" ? ` ${media.images.length}장` : "";
@@ -20,7 +35,7 @@ export function buildIssueBody({ date, topic, post, media, url }) {
 **형식**: ${FORMAT_LABEL[media.type]}${count} · **주제**: ${topic.pillar} · \`${topic.id}\`
 
 ${preview(media, url)}
-
+${audioSection(post, media)}
 ### Threads
 <!-- THREADS_START -->
 ${post.threads_text}

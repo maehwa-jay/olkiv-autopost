@@ -30,28 +30,69 @@ export async function renderCards(slides, outDir) {
   }
 }
 
-/** 릴스: 1080×1920, 30fps MP4(H.264 + 무음 AAC)와 커버 이미지를 만든다 */
-export async function renderReel(slides, outDir, { fps = 30 } = {}) {
-  const browser = await chromium.launch();
+const BASE_DUR = { cover: 3.2, point: 4.0, cta: 3.8 };
+const NARR_LEAD = 0.35; // 장면이 시작하고 나레이션이 나오기까지 (초)
+const NARR_TAIL = 0.6; // 나레이션이 끝나고 다음 장면까지 여유 (초)
+
+function ffmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const ff = spawn("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], { stdio: ["pipe", "inherit", "pipe"] });
+    let err = "";
+    ff.stderr.on("data", (d) => (err += d));
+    ff.on("error", (e) => reject(e.code === "ENOENT" ? new Error("ffmpeg가 없습니다") : e));
+    ff.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg 실패 (${code}): ${err.slice(0, 600)}`))));
+    ff.stdin.end();
+  });
+}
+
+/**
+ * 릴스: 1080×1920, 30fps MP4(H.264 + AAC)와 커버 이미지를 만든다.
+ * audio: { music: "calm"|"warm"|"upbeat"|"tech"|"none", narration: boolean }
+ * 나레이션이 있으면 장면 길이를 말하는 시간에 맞추고, 말하는 동안 음악을 줄인다(사이드체인 덕킹).
+ */
+export async function renderReel(slides, outDir, { audio = { music: "none", narration: false }, seed = 1, fps = 30 } = {}) {
   const video = "reel.mp4", cover = "reel-cover.jpg";
+  const silent = path.join(outDir, "_video.mp4");
+  const temp = [silent];
+
+  // 1) 나레이션: 장면마다 음성 파일을 만들고 길이를 잰다
+  const voices = [];
+  let narrationInfo = null, narrationNote = null;
+  if (audio.narration) {
+    const { synthesize, ttsEngine } = await import("./tts.js");
+    if (!ttsEngine()) {
+      narrationNote = "TTS 설정이 없어 나레이션을 넣지 않았습니다 (GOOGLE_TTS_API_KEY)";
+    } else {
+      for (let i = 0; i < slides.length; i++) {
+        const v = await synthesize(slides[i].narration || "", path.join(outDir, `_voice-${i + 1}`));
+        voices[i] = v;
+        if (v) {
+          temp.push(v.file);
+          narrationInfo = { engine: v.engine, voice: v.engine === "google" ? process.env.TTS_VOICE || "ko-KR-Neural2-A" : process.env.SAY_VOICE || "Yuna" };
+        }
+      }
+    }
+  }
+  const durations = slides.map((s, i) =>
+    Math.max(BASE_DUR[s.kind] || 3.5, voices[i] ? NARR_LEAD + voices[i].duration + NARR_TAIL : 0),
+  );
+
+  // 2) 화면: 프레임을 ffmpeg로 바로 흘려보내 무음 영상을 만든다
+  const browser = await chromium.launch();
+  let duration, starts;
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     await page.goto(tpl("reel.html"));
     await page.evaluate(() => document.fonts.ready);
-    const duration = await page.evaluate((s) => window.setup(s), slides);
+    duration = await page.evaluate(([s, d]) => window.setup(s, d), [slides, durations]);
+    starts = await page.evaluate(() => window.sceneStarts());
 
-    // 커버: 첫 장면이 다 나타난 순간
-    await page.evaluate(() => window.seek(1.2));
+    await page.evaluate(() => window.seek(1.2)); // 커버: 첫 장면이 다 나타난 순간
     await page.screenshot({ path: path.join(outDir, cover), type: "jpeg", quality: 92 });
 
-    // 프레임을 ffmpeg로 바로 흘려보낸다 (디스크에 프레임을 남기지 않음)
     const ff = spawn("ffmpeg", [
-      "-y", "-loglevel", "error",
-      "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-      "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-      "-shortest", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-      "-r", String(fps), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
-      path.join(outDir, video),
+      "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
+      "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", String(fps), silent,
     ], { stdio: ["pipe", "inherit", "pipe"] });
     let ffErr = "";
     ff.stderr.on("data", (d) => (ffErr += d));
@@ -59,7 +100,6 @@ export async function renderReel(slides, outDir, { fps = 30 } = {}) {
       ff.on("error", (e) => reject(e.code === "ENOENT" ? new Error("ffmpeg가 없습니다") : e));
       ff.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg 실패 (${code}): ${ffErr.slice(0, 400)}`))));
     });
-
     const frames = Math.round(duration * fps);
     for (let f = 0; f < frames; f++) {
       await page.evaluate((t) => window.seek(t), f / fps);
@@ -68,8 +108,67 @@ export async function renderReel(slides, outDir, { fps = 30 } = {}) {
     }
     ff.stdin.end();
     await done;
-    return { video, cover, duration };
   } finally {
     await browser.close();
   }
+
+  // 3) 배경음악
+  let musicInfo = null;
+  if (audio.music && audio.music !== "none") {
+    const { pickMusic } = await import("./music.js");
+    musicInfo = await pickMusic(audio.music, duration + 1, outDir, seed);
+    if (musicInfo.source === "generated") temp.push(musicInfo.file);
+  }
+
+  // 4) 소리 섞기: 나레이션(장면 시작 + 0.35초) + 음악(나레이션 중 덕킹) → 라우드니스 맞추기
+  const inputs = ["-i", silent];
+  const filters = [];
+  let idx = 1, musicLabel = null;
+  if (musicInfo) {
+    inputs.push("-stream_loop", "-1", "-i", musicInfo.file);
+    const vol = narrationInfo ? 0.55 : 0.9;
+    filters.push(`[${idx}:a]aresample=44100,atrim=0:${duration.toFixed(2)},afade=t=in:d=0.8,afade=t=out:st=${Math.max(duration - 2, 0).toFixed(2)}:d=2,volume=${vol}[m]`);
+    musicLabel = "[m]";
+    idx++;
+  }
+  const narrLabels = [];
+  voices.forEach((v, i) => {
+    if (!v) return;
+    inputs.push("-i", v.file);
+    const ms = Math.round((starts[i] + NARR_LEAD) * 1000);
+    filters.push(`[${idx}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
+    narrLabels.push(`[v${i}]`);
+    idx++;
+  });
+  let mixLabel;
+  if (narrLabels.length) {
+    filters.push(`${narrLabels.join("")}amix=inputs=${narrLabels.length}:normalize=0,apad[narr]`);
+    if (musicLabel) {
+      filters.push(`[narr]asplit=2[n1][n2]`, `${musicLabel}[n1]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=500[md]`, `[md][n2]amix=inputs=2:normalize=0:duration=first[mix]`);
+    } else {
+      filters.push(`[narr]anull[mix]`);
+    }
+    mixLabel = "[mix]";
+  } else if (musicLabel) {
+    mixLabel = musicLabel;
+  }
+  const outArgs = ["-map", "0:v", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-t", duration.toFixed(2), "-movflags", "+faststart", path.join(outDir, video)];
+  if (mixLabel) {
+    filters.push(`${mixLabel}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[aout]`);
+    await ffmpeg([...inputs, "-filter_complex", filters.join(";"), "-map", "[aout]", ...outArgs]);
+  } else {
+    await ffmpeg([...inputs, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100", "-map", "1:a", ...outArgs]);
+  }
+
+  const { rm } = await import("node:fs/promises");
+  await Promise.all(temp.map((f) => rm(f, { force: true })));
+
+  return {
+    video, cover, duration,
+    audio: {
+      music: musicInfo ? { mood: musicInfo.mood, source: musicInfo.source, ...(musicInfo.name ? { file: musicInfo.name } : {}) } : null,
+      narration: narrationInfo,
+      ...(narrationNote ? { note: narrationNote } : {}),
+    },
+  };
 }

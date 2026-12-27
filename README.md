@@ -20,9 +20,18 @@
 카드뉴스 예시 (실제 Claude가 쓴 글):
 ![카드뉴스 샘플](docs/sample-carousel.jpg)
 
-릴스 예시: [docs/sample-reel.mp4](docs/sample-reel.mp4) · 카드 1장: [docs/sample-card.jpg](docs/sample-card.jpg)
+릴스 예시(음악만): [docs/sample-reel.mp4](docs/sample-reel.mp4) · 카드 1장: [docs/sample-card.jpg](docs/sample-card.jpg)
 
-릴스에는 소리가 없습니다(무음 트랙 포함). 배경음악이 필요하면 저작권 문제가 없는 음원을 `src/render-media.js`에서 넣도록 다음 단계에서 다룹니다.
+### 릴스 소리
+릴스마다 Claude가 내용을 보고 **배경음악 분위기**와 **나레이션 여부**를 정하고, 이유를 Issue에 남깁니다.
+
+| | 방식 |
+|---|---|
+| 배경음악 | 차분·따뜻·경쾌·테크·없음 중 선택. 기본은 코드로 직접 합성한 음악이라 저작권 문제가 없음. `brand/music/<분위기>/`에 직접 고른 음원을 넣으면 그것을 먼저 씀 ([안내](brand/music/README.md)) |
+| 나레이션 | 단계·방법을 설명하는 릴스면 넣음. Google Cloud TTS(`GOOGLE_TTS_API_KEY`)로 장면마다 읽고, 장면 길이를 말하는 시간에 맞춤. 말하는 동안 음악을 자동으로 줄임 |
+| 음량 | -14 LUFS로 맞춤 (Instagram 권장 수준) |
+
+TTS 키가 없으면 나레이션 없이 음악만 넣고, Issue에 "나레이션 생략"이라고 표시합니다.
 
 ## 수용 기준 (1단계)
 - [ ] 매일 08:00(KST)에 초안 Issue가 1개 열린다 (같은 날 중복 없음)
@@ -36,7 +45,9 @@
 - [ ] 릴스 요일에는 릴스, 그 외에는 카드 1장 또는 카드뉴스가 만들어진다
 - [ ] 카드뉴스와 릴스가 두 플랫폼에 같은 형식으로 올라간다
 
-다음 단계(예정): `/regen` 댓글로 다시 만들기, 릴스 배경음악.
+- [ ] 릴스마다 음악 분위기·나레이션 여부와 그 이유가 Issue에 보인다
+
+다음 단계(예정): `/regen` 댓글로 다시 만들기.
 
 ## 처음 설정 (한 번만)
 
@@ -59,6 +70,11 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 모델은 `claude-opus-5-6`이고, 바꾸려면 `src/write-post.js`의 `MODEL` 기본값을 고칩니다.
 토큰이 만료되면 초안 작업이 실패 메일을 보내니, 그때 `setup-token`을 다시 실행해 Secret을 바꿉니다.
 
+### 3-1. (선택) 나레이션용 Google Cloud TTS 키
+1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 만들고 **Cloud Text-to-Speech API**를 켭니다 (결제 계정 연결 필요, 매달 무료 사용량 안에서는 비용 없음).
+2. API 및 서비스 → 사용자 인증 정보 → **API 키**를 만들고, 키 제한에서 Text-to-Speech API만 허용합니다.
+3. `GOOGLE_TTS_API_KEY` Secret에 넣습니다. 넣지 않으면 릴스는 음악만으로 만들어집니다.
+
 ### 4. Secrets 등록
 저장소 Settings → Secrets and variables → Actions:
 
@@ -68,6 +84,7 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 | `THREADS_ACCESS_TOKEN` | Threads 장기 토큰 |
 | `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 |
 | `INSTAGRAM_USER_ID` | Instagram 사용자 ID |
+| `GOOGLE_TTS_API_KEY` | (선택) 릴스 나레이션용 Google Cloud Text-to-Speech API 키 |
 | `GH_PAT` | 이 저장소의 **Secrets: Read and write** 권한만 준 fine-grained PAT (토큰 자동 갱신용) |
 
 토큰을 아직 못 받은 플랫폼은 비워 두면 그 플랫폼만 건너뜁니다.
@@ -89,6 +106,8 @@ Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어
 | 카드 디자인 | `src/templates/card.html` |
 | 릴스 디자인·장면 길이 | `src/templates/reel.html` |
 | 릴스 요일 | `brand/schedule.json` |
+| 릴스 배경음악 | `brand/music/` (직접 고른 음원), `src/music.js` (합성 음악) |
+| 나레이션 목소리 | 저장소 Variables의 `TTS_VOICE` (예: `ko-KR-Neural2-C`) |
 | 게시 시간 | `.github/workflows/draft.yml`의 `cron` (UTC 기준) |
 
 ## 로컬에서 확인

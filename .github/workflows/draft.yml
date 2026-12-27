@@ -43,6 +43,9 @@ jobs:
         env:
           # Claude 구독 계정 토큰 (`claude setup-token`으로 발급)
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 릴스 나레이션 (없으면 나레이션 없이 음악만)
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
           DRAFT_DATE: ${{ steps.check.outputs.date }}
         run: node src/generate-draft.js
       - name: 초안 커밋 (이미지가 공개 URL로 열리도록)

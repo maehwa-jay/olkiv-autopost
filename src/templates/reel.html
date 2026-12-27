@@ -55,12 +55,12 @@
   const ease = (x) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
   const esc = (s) => String(s || "").replace(/\\n/g, "\n").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
-  // slides를 받아 장면을 만들고 전체 길이(초)를 돌려준다
-  window.setup = (slides) => {
+  // slides를 받아 장면을 만들고 전체 길이(초)를 돌려준다. durations를 주면 장면 길이로 쓴다 (나레이션 길이에 맞출 때)
+  window.setup = (slides, durations = []) => {
     const root = document.getElementById("scenes");
     const bars = document.getElementById("bars");
     let t = 0, pointNo = 0;
-    scenes = slides.map((s) => {
+    scenes = slides.map((s, idx) => {
       const el = document.createElement("div");
       el.className = `scene ${s.kind}`;
       if (s.kind === "point") pointNo++;
@@ -79,7 +79,7 @@
       }
       el.style.opacity = 0;
       bars.insertAdjacentHTML("beforeend", "<div><i></i></div>");
-      const scene = { el, parts: [...el.children], start: t, dur: DUR[s.kind] || 3.5 };
+      const scene = { el, parts: [...el.children], start: t, dur: durations[idx] || DUR[s.kind] || 3.5 };
       t += scene.dur;
       return scene;
     });
@@ -87,6 +87,8 @@
   };
 
   // t초 시점의 화면을 그린다
+  window.sceneStarts = () => scenes.map((s) => s.start);
+
   window.seek = (t) => {
     document.getElementById("glow").style.transform = `translate(${Math.sin(t / 3) * 60}px, ${Math.cos(t / 4) * 40}px)`;
     document.getElementById("grid").style.transform = `translateY(${(t * 12) % 60}px)`;
