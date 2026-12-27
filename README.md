@@ -39,16 +39,19 @@
 3. 본인 계정을 앱의 테스터로 추가하면 앱 검수 없이 내 계정에 올릴 수 있습니다.
 4. 각 제품의 토큰 생성 도구로 **장기 토큰(60일)**을 받고, Instagram 사용자 ID도 적어 둡니다.
 
-### 3. Anthropic API 키
-[Claude Console](https://platform.claude.com/)에서 키를 만듭니다. 이 키는 GitHub Actions에서 쓰므로 Secrets에 넣습니다.
-모델은 `claude-opus-5-6`을 씁니다. 이 모델은 30일 데이터 보관이 필요합니다(ZDR 조직이면 `src/write-post.js`의 모델을 `claude-opus-5-5`로 바꾸세요). 하루 한 번 호출이라 비용은 아주 적습니다.
+### 3. Claude 구독 토큰
+Claude 유료 구독(Pro, Max 등) 계정으로 글을 씁니다. API 키는 필요 없습니다.
+터미널에서 `claude setup-token`을 실행해 장기 토큰을 받아 `CLAUDE_CODE_OAUTH_TOKEN` Secret에 넣습니다.
+Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으로 실행하며, 구독 사용 한도를 하루 한 번 조금 씁니다.
+모델은 `claude-opus-5-6`이고, 바꾸려면 `src/write-post.js`의 `MODEL` 기본값을 고칩니다.
+토큰이 만료되면 초안 작업이 실패 메일을 보내니, 그때 `setup-token`을 다시 실행해 Secret을 바꿉니다.
 
 ### 4. Secrets 등록
 저장소 Settings → Secrets and variables → Actions:
 
 | 이름 | 값 |
 |---|---|
-| `ANTHROPIC_API_KEY` | Anthropic API 키 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token`으로 받은 구독 토큰 |
 | `THREADS_ACCESS_TOKEN` | Threads 장기 토큰 |
 | `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 |
 | `INSTAGRAM_USER_ID` | Instagram 사용자 ID |
@@ -78,7 +81,7 @@ Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어
 npm install
 npx playwright install chromium
 npm run draft:mock     # Claude 없이 예시 문구로 drafts/<오늘>/card.jpg 생성
-npm run draft          # 실제 생성: .env에 ANTHROPIC_API_KEY 필요
+npm run draft          # 실제 생성: 이 컴퓨터에 로그인된 Claude Code 사용
 node src/publish.js --issue-file drafts/<날짜>/issue.md --dry-run   # 올릴 내용만 출력
 ```
 

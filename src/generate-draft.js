@@ -1,5 +1,5 @@
 // 오늘의 초안을 만든다: 주제 선택 → Claude 문구 작성 → 카드 이미지 → drafts/YYYY-MM-DD/
-//   node src/generate-draft.js          실제 생성 (ANTHROPIC_API_KEY 필요)
+//   node src/generate-draft.js          실제 생성 (로그인된 Claude Code 또는 CLAUDE_CODE_OAUTH_TOKEN 필요)
 //   node src/generate-draft.js --mock   Claude 없이 예시 문구로 카드만 확인
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";

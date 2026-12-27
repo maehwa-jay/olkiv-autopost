@@ -1,6 +1,10 @@
 // Claude로 오늘의 게시물 문구를 만든다.
-import Anthropic from "@anthropic-ai/sdk";
+// Claude 구독 계정으로 돌리기 위해 Claude Code CLI(`claude -p`)를 실행한다.
+// 인증: CI에서는 CLAUDE_CODE_OAUTH_TOKEN(`claude setup-token`으로 발급), 로컬에서는 이미 로그인된 Claude Code.
+import { spawn } from "node:child_process";
 import { z } from "zod";
+
+const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-6";
 
 export const PostSchema = z.object({
   card_tag: z.string().describe("카드 위쪽 작은 태그, 6자 이내 (예: 업무 자동화 팁)"),
@@ -32,37 +36,66 @@ const SYSTEM = `당신은 Olkiv Labs의 SNS 마케터입니다. 브랜드 프로
 - 끝에는 부담 없는 행동 유도(CTA)를 하나 넣습니다.
 - Threads는 대화하듯 짧게, Instagram은 카드 이미지를 보완하는 설명으로 씁니다.`;
 
+// 글쓰기만 하도록 도구·MCP·스킬·설정 파일을 모두 끈다 (입력 토큰도 최소화)
+const CLI_ARGS = [
+  "-p",
+  "--model", MODEL,
+  "--effort", "medium",
+  "--system-prompt", SYSTEM,
+  "--tools", "",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources", "",
+  "--no-session-persistence",
+  "--output-format", "json",
+  "--json-schema", JSON.stringify(JSON_SCHEMA),
+];
+
+function runClaude(prompt, { timeoutMs = 5 * 60 * 1000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn("claude", CLI_ARGS, { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "";
+    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e.code === "ENOENT" ? new Error("claude CLI가 없습니다: npm i -g @anthropic-ai/claude-code") : e);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      let result;
+      try {
+        result = JSON.parse(out);
+      } catch {
+        return reject(new Error(`claude 실행 실패 (exit ${code}): ${(err || out).slice(0, 500)}`));
+      }
+      if (result.is_error || result.subtype !== "success") {
+        return reject(new Error(`Claude 응답 오류: ${result.subtype} ${result.api_error_status ?? ""} ${String(result.result ?? "").slice(0, 300)}`));
+      }
+      resolve(result);
+    });
+    child.stdin.end(prompt);
+  });
+}
+
 export async function writePost({ brand, topic, recentHeadlines }) {
-  const client = new Anthropic();
-  const response = await client.beta.messages.create({
-    model: "claude-opus-5-6",
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: "medium",
-      format: { type: "json_schema", schema: JSON_SCHEMA },
-    },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `<brand_profile>\n${brand}\n</brand_profile>
+  const prompt = `<brand_profile>\n${brand}\n</brand_profile>
 
 <today_topic pillar="${topic.pillar}">\n${topic.brief}\n</today_topic>
 
 <recent_headlines>\n${recentHeadlines.join("\n") || "(없음)"}\n</recent_headlines>
 
-오늘 주제로 게시물 하나를 작성하세요. 최근 제목과 겹치는 표현은 피하세요.`,
-      },
-    ],
-  });
+오늘 주제로 게시물 하나를 작성하세요. 최근 제목과 겹치는 표현은 피하세요.`;
 
-  if (response.stop_reason !== "end_turn") {
-    const detail = response.stop_details ? ` (${response.stop_details.category}: ${response.stop_details.explanation})` : "";
-    throw new Error(`Claude 응답을 쓸 수 없습니다: stop_reason=${response.stop_reason}${detail}`);
-  }
-  const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  const post = PostSchema.parse(JSON.parse(text));
-  return { post, usage: response.usage, model: response.model };
+  const result = await runClaude(prompt);
+  const post = PostSchema.parse(result.structured_output);
+  return {
+    post,
+    model: MODEL,
+    usage: {
+      input_tokens: (result.usage?.input_tokens ?? 0) + (result.usage?.cache_creation_input_tokens ?? 0) + (result.usage?.cache_read_input_tokens ?? 0),
+      output_tokens: result.usage?.output_tokens ?? 0,
+    },
+  };
 }

@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Claude Code CLI 설치
+        run: npm install -g @anthropic-ai/claude-code
       - name: 한글 글꼴과 Chromium 설치
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
@@ -27,7 +29,8 @@ jobs:
       - name: 초안 생성
         id: gen
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Claude 구독 계정 토큰 (`claude setup-token`으로 발급)
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           DATE=$(TZ=Asia/Seoul date +%F)
           echo "date=$DATE" >> "$GITHUB_OUTPUT"
