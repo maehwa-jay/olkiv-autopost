@@ -16,7 +16,7 @@ oauth_config:
 settings:
   interactivity:
     is_enabled: true
-    request_url: https://olkiv-autopost-slack.WORKERS_SUBDOMAIN.workers.dev/slack/interactivity
+    request_url: https://olkiv-autopost-slack.ceo-0b1.workers.dev/slack/interactivity
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

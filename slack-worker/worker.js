@@ -92,8 +92,10 @@ export default {
     if (req.method === "GET" && url.pathname === "/") return new Response("ok");
     if (req.method !== "POST" || url.pathname !== "/slack/interactivity") return new Response("not found", { status: 404 });
 
+    // 비밀값이 아직 없으면 (빈 키로는 누구나 서명을 만들 수 있으므로) 모두 거부한다
+    if (!env.SLACK_SIGNING_SECRET || !env.GITHUB_TOKEN) return new Response("not configured", { status: 503 });
     const body = await req.text();
-    if (!(await verifySlack(req, body, env.SLACK_SIGNING_SECRET || ""))) {
+    if (!(await verifySlack(req, body, env.SLACK_SIGNING_SECRET))) {
       return new Response("invalid signature", { status: 401 });
     }
     const payload = JSON.parse(new URLSearchParams(body).get("payload") || "{}");
