@@ -78,11 +78,39 @@ Threads 사용 사례 설정의 "유효한 OAuth 리디렉션 URI"에 아래 주
 }
 
 async function instagram() {
-  const { resolveAccount, IG_MODE } = await import("./platforms/instagram.js");
+  const { resolveAccount, IG_MODE, base } = await import("./platforms/instagram.js");
   console.log(`\n[Instagram 연결 · ${IG_MODE === "unified" ? "통합 로그인" : "Instagram 로그인"}]
-Meta 앱 대시보드 → 이용 사례 → Instagram API → API setup with Unified login 에서
-구성을 만든 뒤 "액세스 토큰 생성"으로 받은 토큰을 붙여넣으세요. (토큰은 한 번만 보입니다)\n`);
-  const token = await ask("Instagram 액세스 토큰 (입력이 보이지 않습니다): ", { hidden: true });
+방법 A: 대시보드 "액세스 토큰 생성"으로 받은 토큰이 있으면 붙여넣으세요.
+방법 B: 토큰이 없으면 그냥 Enter. 대시보드의 "로그인 URL"로 로그인해서 토큰을 받습니다.\n`);
+  let token = await ask("Instagram 액세스 토큰 (없으면 Enter, 입력이 보이지 않습니다): ", { hidden: true });
+
+  if (!token) {
+    if (IG_MODE !== "unified") throw new Error("방법 B는 통합 로그인 앱에서만 지원합니다");
+    console.log(`\n대시보드 → API setup with Unified login → "로그인 URL" 칸의 주소를 복사하세요.
+(https://www.facebook.com/dialog/oauth?client_id=...&config_id=...&redirect_uri=... 형태)\n`);
+    const loginUrl = new URL(await ask("로그인 URL: "));
+    const appId = loginUrl.searchParams.get("client_id");
+    const redirect = loginUrl.searchParams.get("redirect_uri");
+    if (!appId || !loginUrl.searchParams.get("config_id") || !redirect) {
+      throw new Error("로그인 URL에 client_id, config_id, redirect_uri가 모두 있어야 합니다. 리디렉션 URL을 먼저 저장했는지 확인하세요.");
+    }
+    if (!loginUrl.searchParams.get("response_type")) loginUrl.searchParams.set("response_type", "code");
+    console.log(`\n앱 ID ${appId}, 리디렉션 ${redirect}`);
+    const secret = await ask("앱 시크릿 (앱 설정 → 기본 설정의 '앱 시크릿', 입력이 보이지 않습니다): ", { hidden: true });
+    console.log(`\n브라우저에서 로그인 화면을 엽니다. Instagram 계정을 고르고 승인하세요.`);
+    openBrowser(loginUrl.href);
+    const back = await ask("승인 후 이동한 페이지의 주소창 전체 주소 (code=... 포함, 입력이 보이지 않습니다): ", { hidden: true });
+    let code = back;
+    try {
+      code = new URL(back).searchParams.get("code") || back;
+    } catch {}
+    code = code.replace(/#_$/, "");
+    const tok = await getJSON(`${base()}/oauth/access_token?${new URLSearchParams({ client_id: appId, client_secret: secret, redirect_uri: redirect, code })}`);
+    token = tok.access_token;
+    if (tok.expires_in) console.log(`토큰 유효기간 약 ${Math.round(tok.expires_in / 86400)}일`);
+    else console.log("만료 기간이 없는 토큰입니다");
+  }
+
   let acct;
   try {
     acct = await resolveAccount(token);
