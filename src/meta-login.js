@@ -53,7 +53,7 @@ Threads 사용 사례 설정의 "유효한 OAuth 리디렉션 URI"에 아래 주
 
   const auth = new URL("https://threads.com/oauth/authorize");
   auth.search = new URLSearchParams({
-    client_id: appId, redirect_uri: redirect, scope: "threads_basic,threads_content_publish", response_type: "code",
+    client_id: appId, redirect_uri: redirect, scope: "threads_basic,threads_content_publish,threads_manage_insights", response_type: "code",
   });
   console.log(`\n브라우저에서 승인 화면을 엽니다. 열리지 않으면 이 주소를 직접 여세요:\n${auth}\n`);
   openBrowser(auth.href);

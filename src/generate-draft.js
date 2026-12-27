@@ -1,17 +1,24 @@
-// 오늘의 초안을 만든다: 주제·형식 선택 → Claude 문구 작성 → 카드/릴스 렌더링 → drafts/YYYY-MM-DD/
-//   node src/generate-draft.js                    실제 생성 (로그인된 Claude Code 또는 CLAUDE_CODE_OAUTH_TOKEN 필요)
-//   node src/generate-draft.js --mock             Claude 없이 예시 문구로 확인 (캐러셀)
-//   node src/generate-draft.js --mock=single|carousel|reel
+// 하루치(오전·오후·저녁) 초안을 만든다: 주제 선택 → Claude 문구 → 카드/릴스 렌더링 → drafts/<YYYY-MM-DD_HHMM>/
+//   node src/generate-draft.js                 내일(한국 시간) 세 칸 생성. DRAFT_DATE=YYYY-MM-DD 로 날짜 지정
+//   node src/generate-draft.js --mock          Claude 없이 예시 문구로 확인
+//   SLOTS=afternoon node src/generate-draft.js 특정 칸만
+// 이미 초안이 있는 칸은 건너뛴다. 한 칸이 실패해도 나머지는 만든다.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { ROOT, todayKST, weekdayKST, readJSON, writeJSON, loadHistory, draftDir, publicUrl, log } from "./common.js";
+import { ROOT, todayKST, writeJSON, loadHistory, draftDir, publicUrl, log, loadSchedule, slotsFor, slotTitle, recentDrafts } from "./common.js";
 import { writePost, normalize } from "./write-post.js";
 import { renderCards, renderReel } from "./render-media.js";
 import { buildIssueBody } from "./issue-body.js";
+import { pickTopics, loadTopics } from "./topics.js";
 
-const mockArg = process.argv.find((a) => a.startsWith("--mock"));
-const MOCK = mockArg ? mockArg.split("=")[1] || "carousel" : null;
-const date = process.env.DRAFT_DATE || todayKST();
+const MOCK = process.argv.includes("--mock");
+
+function tomorrowKST() {
+  return new Date(Date.parse(todayKST()) + 86400000).toISOString().slice(0, 10);
+}
+const date = process.env.DRAFT_DATE || tomorrowKST();
 
 const MOCK_SLIDES = [
   { kind: "cover", tag: "가상 사례", title: "카페 자동화,\\n뭐부터\\n시작할까요?", body: "단골 관리·원두 재고·마감 정산, 순서를 정해 봤습니다", narration: "마감하고 계산기 앞에 다시 앉는 밤, 있으시죠?" },
@@ -32,61 +39,86 @@ function mockPost(format) {
   });
 }
 
-async function pickTopic(history) {
-  const { topics } = await readJSON(path.join(ROOT, "brand/topics.json"), { topics: [] });
-  if (!topics.length) throw new Error("brand/topics.json에 주제가 없습니다");
-  const recent = Object.entries(history.posts)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .slice(0, 7)
-    .map(([, p]) => p.topicId);
-  const dayIndex = Math.floor(Date.parse(date) / 86400000);
-  for (let i = 0; i < topics.length; i++) {
-    const t = topics[(dayIndex + i) % topics.length];
-    if (!recent.includes(t.id)) return t;
+
+/** Slack /topic 으로 들어온 요청 주제 (GitHub Issue, topic 라벨). gh가 없거나 실패하면 빈 목록 */
+function loadQueue() {
+  try {
+    const out = execFileSync("gh", ["issue", "list", "--label", "topic", "--state", "open", "--json", "number,title,body", "--limit", "20"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return JSON.parse(out)
+      .sort((a, b) => a.number - b.number)
+      .map((i) => ({ number: i.number, text: (i.body || "").split("\n---")[0].trim() || i.title.replace(/^💡\s*주제:\s*/, "") }));
+  } catch {
+    return [];
   }
-  return topics[dayIndex % topics.length];
 }
 
-async function main() {
-  const history = await loadHistory();
-  if (history.posts[date]?.threads || history.posts[date]?.instagram) {
-    log("draft.skip", { date, reason: "이미 게시된 날짜" });
-    return;
-  }
-  const topic = await pickTopic(history);
-  const { reel_weekdays = [] } = await readJSON(path.join(ROOT, "brand/schedule.json"), {});
-  const reelDay = MOCK ? MOCK === "reel" : reel_weekdays.includes(weekdayKST(date));
-  const brand = await readFile(path.join(ROOT, "brand/brand.md"), "utf8");
-  const recentHeadlines = Object.values(history.posts).slice(-14).map((p) => p.headline).filter(Boolean);
-  log("draft.start", { date, topic: topic.id, reelDay, mock: MOCK });
+function seedOf(id) {
+  return [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+}
 
+async function makeDraft({ slot, topic, brand, recentHeadlines }) {
+  const id = slot.id;
+  log("draft.start", { id, topic: topic.id, angle: topic.angle, reel: slot.reel, mock: MOCK });
   let post, meta = {};
   if (MOCK) {
-    post = mockPost(MOCK);
+    post = mockPost(slot.reel ? "reel" : "carousel");
   } else {
-    const r = await writePost({ brand, topic, recentHeadlines, reelDay });
+    const r = await writePost({ brand, topic, recentHeadlines, reelDay: slot.reel, slot });
     post = r.post;
     meta = { model: r.model, input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens };
   }
-
-  const dir = draftDir(date);
+  const dir = draftDir(id);
   await mkdir(dir, { recursive: true });
   let media;
   if (post.format === "reel") {
-    const seed = Math.floor(Date.parse(date) / 86400000);
-    const r = await renderReel(post.slides, dir, { audio: post.audio, seed });
+    const r = await renderReel(post.slides, dir, { audio: post.audio, seed: seedOf(id) });
     media = { type: "reel", video: r.video, cover: r.cover, duration: Math.round(r.duration * 10) / 10, audio: r.audio };
-    if (r.audio.note) log("draft.warn", { date, message: r.audio.note });
+    if (r.audio.note) log("draft.warn", { id, message: r.audio.note });
   } else {
     media = { type: post.format, images: await renderCards(post.slides, dir) };
   }
-  await writeJSON(path.join(dir, "post.json"), { date, topic, post, media, meta });
-
+  const slotInfo = { key: slot.key, label: slot.label, time: slot.time, publishAt: slot.publishAt, title: slotTitle(slot), reel: slot.reel };
+  await writeJSON(path.join(dir, "post.json"), { id, date: slot.date, slot: slotInfo, topic, post, media, meta });
   // 이슈 미리보기는 브랜치 기준 주소를 쓴다 (게시할 때는 커밋 SHA 기준 주소를 다시 만든다)
   const ref = process.env.GITHUB_REF_NAME || "main";
-  const url = (f) => publicUrl(date, f, { ref }) || f;
-  await writeFile(path.join(dir, "issue.md"), buildIssueBody({ date, topic, post, media, url }));
-  log("draft.done", { date, format: post.format, slides: post.slides.length, dir: path.relative(ROOT, dir), ...meta });
+  const url = (f) => publicUrl(id, f, { ref }) || f;
+  await writeFile(path.join(dir, "issue.md"), buildIssueBody({ id, slot: slotInfo, topic, post, media, url }));
+  log("draft.done", { id, format: post.format, slides: post.slides.length, ...meta });
+  return post;
+}
+
+async function main() {
+  const schedule = await loadSchedule();
+  const only = (process.env.SLOTS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const history = await loadHistory();
+  const slots = slotsFor(schedule, date).filter(
+    (s) => (!only.length || only.includes(s.key)) && !existsSync(path.join(draftDir(s.id), "post.json")) && !history.posts[s.id],
+  );
+  if (!slots.length) {
+    log("draft.skip", { date, reason: "만들 칸 없음 (이미 초안이 있음)" });
+    return;
+  }
+  const recent = await recentDrafts(40);
+  const catalog = await loadTopics();
+  const queue = MOCK ? [] : loadQueue();
+  const picks = pickTopics({ slots, recent, queue, catalog, seed: seedOf(date) });
+  const brand = await readFile(path.join(ROOT, "brand/brand.md"), "utf8");
+  const recentHeadlines = recent.slice(0, 21).map((r) => r.headline).filter(Boolean);
+
+  let failed = 0;
+  for (const slot of slots) {
+    try {
+      const post = await makeDraft({ slot, topic: picks.get(slot.id), brand, recentHeadlines });
+      recentHeadlines.unshift(post.slides[0].title);
+    } catch (e) {
+      failed++;
+      log("draft.error", { id: slot.id, message: e.message });
+    }
+  }
+  if (failed) process.exitCode = 1;
 }
 
 main().catch((e) => {

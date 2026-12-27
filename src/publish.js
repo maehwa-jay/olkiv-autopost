@@ -1,7 +1,8 @@
 // 승인된 이슈 본문을 읽어 Threads·Instagram에 올리고 history.json에 기록한다.
 //   ISSUE_BODY="..." node src/publish.js            (Actions에서 사용)
-//   node src/publish.js --issue-file drafts/2026-12-27/issue.md --dry-run   (로컬 확인)
+//   node src/publish.js --issue-file drafts/<id>/issue.md --dry-run   (로컬 확인)
 // 한 플랫폼만 성공했다면 다시 실행할 때 성공한 쪽은 건너뛴다 (중복 게시 방지).
+import { pathToFileURL } from "node:url";
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -10,12 +11,12 @@ import { parseIssueBody } from "./issue-body.js";
 import { postToThreads } from "./platforms/threads.js";
 import { postToInstagram } from "./platforms/instagram.js";
 
-const DRY = process.argv.includes("--dry-run");
-const fileArg = process.argv[process.argv.indexOf("--issue-file") + 1];
-
-async function main() {
-  const body = process.env.ISSUE_BODY ?? (process.argv.includes("--issue-file") ? await readFile(path.resolve(fileArg), "utf8") : null);
-  if (!body) throw new Error("ISSUE_BODY 환경 변수나 --issue-file 이 필요합니다");
+/**
+ * 이슈 본문 하나를 게시한다. 돌려주는 값: { id, summary, failed, posted }
+ * history.json에 플랫폼별로 바로 기록하므로, 다시 불러도 이미 올라간 쪽은 건너뛴다.
+ */
+export async function publishIssue(body, { dry = false } = {}) {
+  const DRY = dry;
   const { date, threads, caption } = parseIssueBody(body);
 
   const draft = await readJSON(path.join(draftDir(date), "post.json"), null);
@@ -87,19 +88,30 @@ async function main() {
   // 오류가 있거나, 한 곳도 올라가지 않았으면(토큰 미설정 등) 실패로 본다. 이슈를 닫지 않기 위해서다.
   const posted = results.some((r) => r.status === "ok" || r.status === "already");
   const failed = results.some((r) => r.status === "error") || (!DRY && !posted);
-  const hint = !posted && !results.some((r) => r.status === "error")
-    ? "\n아직 아무 곳에도 올라가지 않았습니다. Threads·Instagram 토큰을 Secrets에 등록한 뒤 `/approve` 댓글을 다시 다세요."
-    : failed ? "\n실패한 플랫폼만 다시 올리려면 `/approve` 댓글을 다시 다세요." : "";
-  const summary = `### ${date} 게시 결과\n${lines.join("\n")}\n${hint}`;
-
-  console.log(summary);
-  await writeFile(path.join(ROOT, ".publish-result.md"), summary);
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `failed=${failed}\n`);
+  const hint = DRY ? "" : !posted && !results.some((r) => r.status === "error")
+    ? "\n아직 아무 곳에도 올라가지 않았습니다. Threads·Instagram 토큰을 Secrets에 등록한 뒤 다시 승인하세요."
+    : failed ? "\n실패한 플랫폼만 다시 올리려면 다시 승인하세요 (Slack 버튼 또는 `/approve`)." : "";
+  const title = draft.slot?.title || date;
+  const summary = `### ${title} 게시 결과\n${lines.join("\n")}\n${hint}`;
   if (DRY) console.log(`\n--- Threads ---\n${threads}\n\n--- Instagram ---\n${caption}\n\n미디어(${media.type}): ${JSON.stringify(media)}`);
-  if (failed) process.exitCode = 1;
+  return { id: date, summary, failed, posted };
 }
 
-main().catch((e) => {
-  log("publish.fatal", { message: e.message });
-  process.exit(1);
-});
+// 직접 실행: ISSUE_BODY="..." node src/publish.js  또는  --issue-file <파일> [--dry-run]
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const fileArg = process.argv[process.argv.indexOf("--issue-file") + 1];
+  const body = process.env.ISSUE_BODY ?? (process.argv.includes("--issue-file") ? await readFile(path.resolve(fileArg), "utf8") : null);
+  if (!body) {
+    console.error("ISSUE_BODY 환경 변수나 --issue-file 이 필요합니다");
+    process.exit(1);
+  }
+  try {
+    const r = await publishIssue(body, { dry: process.argv.includes("--dry-run") });
+    console.log(r.summary);
+    await writeFile(path.join(ROOT, ".publish-result.md"), r.summary);
+    if (r.failed) process.exitCode = 1;
+  } catch (e) {
+    log("publish.fatal", { message: e.message });
+    process.exit(1);
+  }
+}

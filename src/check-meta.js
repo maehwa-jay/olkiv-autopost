@@ -53,6 +53,25 @@ await check("Instagram", ["INSTAGRAM_ACCESS_TOKEN"], async () => {
   return `@${me.username}${me.account_type ? ` (${me.account_type})` : ""}${quota}${note}`;
 });
 
+// 인사이트 권한: 가장 최근 게시물로 지표 하나를 읽어 본다
+{
+  const { loadHistory } = await import("./common.js");
+  const posts = Object.values((await loadHistory()).posts);
+  const latest = (k) => posts.filter((p) => p[k]?.id).sort((a, b) => b[k].at.localeCompare(a[k].at))[0]?.[k];
+  await check("Threads 인사이트", ["THREADS_ACCESS_TOKEN"], async () => {
+    const p = latest("threads");
+    if (!p) return "게시물이 없어 확인 생략";
+    const d = await graph("GET", `${THREADS}/${p.id}/insights`, process.env.THREADS_ACCESS_TOKEN, { metric: "views" });
+    return `최근 게시물 조회 ${d.data?.[0]?.values?.[0]?.value ?? d.data?.[0]?.total_value?.value ?? "?"}`;
+  });
+  await check("Instagram 인사이트", ["INSTAGRAM_ACCESS_TOKEN"], async () => {
+    const p = latest("instagram");
+    if (!p) return "게시물이 없어 확인 생략";
+    const d = await graph("GET", `${IG}/${p.id}/insights`, process.env.INSTAGRAM_ACCESS_TOKEN, { metric: "views" });
+    return `최근 게시물 조회 ${d.data?.[0]?.values?.[0]?.value ?? d.data?.[0]?.total_value?.value ?? "?"}`;
+  });
+}
+
 await check("Slack", ["SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID"], async () => {
   const res = await fetch("https://slack.com/api/auth.test", {
     method: "POST",

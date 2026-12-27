@@ -27,12 +27,14 @@ function audioSection(post, media) {
   return `\n**소리**: 음악 ${music} · 나레이션 ${narration}\n> Claude의 판단: ${post.audio?.reason || "-"}\n${script}`;
 }
 
-export function buildIssueBody({ date, topic, post, media, url }) {
+export function buildIssueBody({ id, slot, topic, post, media, url }) {
   const caption = `${post.instagram_caption}\n\n${post.hashtags.join(" ")}`;
   const count = media.type === "carousel" ? ` ${media.images.length}장` : "";
-  return `## ${date} Olkiv Labs 게시물 초안
+  const angle = topic.angle ? ` · ${topic.angle}` : "";
+  const req = topic.queueIssue ? ` (요청 #${topic.queueIssue})` : "";
+  return `## ${slot.title} 게시 예정
 
-**형식**: ${FORMAT_LABEL[media.type]}${count} · **주제**: ${topic.pillar} · \`${topic.id}\`
+**형식**: ${FORMAT_LABEL[media.type]}${count} · **주제**: ${topic.pillar}${req} · \`${topic.id}\`${angle}
 
 ${preview(media, url)}
 ${audioSection(post, media)}
@@ -47,11 +49,12 @@ ${caption}
 <!-- IG_END -->
 
 ---
-- ✅ **승인하고 바로 올리기**: \`approved\` 라벨을 붙이거나 \`/approve\` 댓글
+- ✅ **승인**: Slack의 [승인] 버튼, \`approved\` 라벨, 또는 \`/approve\` 댓글. 게시 시각(${slot.time}) 전에 승인하면 그때 올라가고, 지난 뒤 승인하면 바로 올라갑니다.
 - ✏️ **글 고치기**: 이 이슈 본문을 편집한 뒤 승인 (표시 줄 \`<!-- -->\`은 지우지 마세요). 이미지·영상 속 문구는 바뀌지 않습니다.
-- ❌ **오늘은 건너뛰기**: 이슈 닫기
+- ❌ **건너뛰기**: 이슈 닫기
 
-<!-- DRAFT_DATE:${date} -->
+<!-- DRAFT_ID:${id} -->
+<!-- PUBLISH_AT:${slot.publishAt} -->
 `;
 }
 
@@ -61,7 +64,9 @@ function between(body, start, end) {
 }
 
 export function parseIssueBody(body) {
-  const date = body.match(/<!-- DRAFT_DATE:(\d{4}-\d{2}-\d{2}) -->/)?.[1];
+  // 예전 초안은 DRAFT_DATE(하루 1개), 지금은 DRAFT_ID(YYYY-MM-DD_HHMM)
+  const date = body.match(/<!-- DRAFT_(?:ID|DATE):(\d{4}-\d{2}-\d{2}(?:_\d{4})?) -->/)?.[1];
+  const publishAt = body.match(/<!-- PUBLISH_AT:(\S+) -->/)?.[1] || null;
   const threads = between(body, "THREADS_START", "THREADS_END");
   const caption = between(body, "IG_START", "IG_END");
   if (!date || threads == null || caption == null) {
@@ -71,5 +76,5 @@ export function parseIssueBody(body) {
   if ([...caption].length > 2200) throw new Error(`Instagram 캡션이 2200자를 넘습니다 (${[...caption].length}자)`);
   const tags = caption.match(/#[^\s#]+/g) || [];
   if (tags.length > 30) throw new Error(`해시태그가 30개를 넘습니다 (${tags.length}개)`);
-  return { date, threads, caption };
+  return { date, id: date, publishAt, threads, caption };
 }

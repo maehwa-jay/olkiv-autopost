@@ -65,3 +65,58 @@ export function log(event, data = {}) {
   // 한 줄 JSON 로그: Actions 로그에서 검색하기 쉽게
   console.log(JSON.stringify({ t: new Date().toISOString(), event, ...data }));
 }
+
+const WEEKDAY = "일월화수목금토";
+
+export async function loadSchedule() {
+  return readJSON(path.join(ROOT, "brand/schedule.json"), { slots: [], reel_plan: [] });
+}
+
+/** 그 날짜에 릴스가 들어갈 칸 (reel_plan에서 from이 date 이하인 마지막 항목) */
+export function reelSlotFor(schedule, date) {
+  const plan = (schedule.reel_plan || []).filter((p) => p.from <= date).sort((a, b) => a.from.localeCompare(b.from));
+  return plan.at(-1)?.slot ?? null;
+}
+
+/**
+ * 그 날짜의 게시 칸 목록. 초안 id는 "YYYY-MM-DD_HHMM" (시간 순으로 정렬되도록).
+ * publishAt은 한국 시간 기준 ISO 문자열.
+ */
+export function slotsFor(schedule, date) {
+  const reel = reelSlotFor(schedule, date);
+  return schedule.slots.map((s) => ({
+    ...s,
+    id: `${date}_${s.time.replace(":", "")}`,
+    date,
+    reel: s.key === reel,
+    publishAt: `${date}T${s.time}:00+09:00`,
+    weekday: WEEKDAY[weekdayKST(date)],
+  }));
+}
+
+/** 초안 id → 사람이 읽는 이름: "12/28(월) 오후 12:30" */
+export function slotTitle(slot) {
+  const [, m, d] = slot.date.split("-");
+  return `${Number(m)}/${Number(d)}(${slot.weekday}) ${slot.label} ${slot.time}`;
+}
+
+/** 최근 초안들 (게시 여부와 관계없이, 새것부터). 주제·각도·제목이 겹치지 않게 하는 데 쓴다. */
+export async function recentDrafts(limit = 30) {
+  const { readdir } = await import("node:fs/promises");
+  if (!existsSync(DRAFTS_DIR)) return [];
+  const ids = (await readdir(DRAFTS_DIR)).filter((n) => /^\d{4}-\d{2}-\d{2}/.test(n)).sort().reverse();
+  const out = [];
+  for (const id of ids) {
+    const p = await readJSON(path.join(DRAFTS_DIR, id, "post.json"), null);
+    if (!p) continue;
+    out.push({
+      id,
+      topicId: p.topic?.id,
+      pillar: p.topic?.pillarKey || p.topic?.pillar,
+      angle: p.topic?.angle,
+      headline: p.post?.slides?.[0]?.title || p.post?.card_headline,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}

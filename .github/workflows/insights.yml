@@ -1,0 +1,44 @@
+# 게시물 인사이트 수집(6시간마다)과 주간 비교 리포트(일요일 21:30 KST, Slack).
+name: insights
+on:
+  schedule:
+    - cron: "20 */6 * * *"  # 수집
+    - cron: "30 12 * * 0"   # 일요일 UTC 12:30 = KST 21:30 리포트
+  workflow_dispatch:
+    inputs:
+      report_days:
+        description: "리포트 기간(일). 비우면 수집만"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: { group: insights, cancel-in-progress: false }
+
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+      INSTAGRAM_API: ${{ vars.INSTAGRAM_API }}
+      INSTAGRAM_API_VERSION: ${{ vars.INSTAGRAM_API_VERSION }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: 수집
+        run: node src/insights.js collect
+      - name: 기록 커밋
+        run: |
+          git config user.name "olkiv-autopost[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add insights.json
+          git diff --cached --quiet || { git commit -q -m "insights: collect"; git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"; }
+      - name: 리포트
+        if: github.event.schedule == '30 12 * * 0' || inputs.report_days != ''
+        run: node src/insights.js report "${{ inputs.report_days || 7 }}"

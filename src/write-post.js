@@ -87,7 +87,7 @@ const FORMAT_GUIDE = {
 - single(카드 1장): 질문·참여 유도, 짧은 한 마디, 공지처럼 한 장으로 충분한 주제. slides는 cover 1개.
 - carousel(카드뉴스): 단계, 목록, 비교, 사례처럼 나눠 볼 내용이 3가지 이상인 주제. slides는 cover 1개 → point 3~5개 → cta 1개 (총 5~7장).
   point 하나에는 핵심 하나만. 제목만 읽어도 흐름이 이어지게 쓰세요.`,
-  reel: `오늘은 릴스(세로 영상) 날입니다. format은 reel입니다.
+  reel: `이 칸은 릴스(세로 영상)입니다. format은 reel입니다.
 slides는 cover 1개 → point 2~4개 → cta 1개 (총 4~6장면). 장면당 3~4초만 보이므로 아주 짧게 씁니다.
 제목은 한 줄 10자 이내 2줄까지, body는 40자 이내. cta의 title은 문의를 부르는 한 마디로 씁니다.
 캡션 첫 줄은 영상을 끝까지 보고 싶게 만드는 한 문장으로 씁니다.
@@ -161,17 +161,23 @@ export function normalize(post) {
   return { ...post, format, slides, audio };
 }
 
-export async function writePost({ brand, topic, recentHeadlines, reelDay }) {
+export async function writePost({ brand, topic, recentHeadlines, reelDay, slot }) {
   const formats = reelDay ? ["reel"] : ["single", "carousel"];
+  const when = slot ? `${slot.date} (${slot.weekday}) ${slot.label} ${slot.time} 게시. 독자 상황: ${slot.tone}` : "";
+  const request = topic.queueIssue
+    ? "\n이 주제는 운영자가 직접 요청한 주제입니다. 내용을 충실히 반영하되, 브랜드 프로필에 없는 사실은 지어내지 마세요."
+    : "";
   const prompt = `<brand_profile>\n${brand}\n</brand_profile>
 
-<today_topic pillar="${topic.pillar}">\n${topic.brief}\n</today_topic>
+<post_slot>\n${when}\n날짜·계절을 억지로 넣지는 마세요. 자연스러울 때만 씁니다.\n</post_slot>
+
+<today_topic pillar="${topic.pillar}">\n${topic.brief}${topic.angle ? `\n이번 각도: ${topic.angle}` : ""}${request}\n</today_topic>
 
 <recent_headlines>\n${recentHeadlines.join("\n") || "(없음)"}\n</recent_headlines>
 
 <format_guide>\n${reelDay ? FORMAT_GUIDE.reel : FORMAT_GUIDE.choose}\n</format_guide>
 
-오늘 주제로 게시물 하나를 작성하세요. 최근 제목과 겹치는 표현은 피하세요.`;
+이 주제로 게시물 하나를 작성하세요. 최근 제목과 겹치는 표현은 피하세요.`;
 
   const result = await runClaude(prompt, jsonSchema(formats, reelDay));
   const post = normalize(PostSchema.parse(result.structured_output));

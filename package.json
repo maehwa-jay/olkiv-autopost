@@ -12,9 +12,13 @@
     "refresh-tokens": "node src/refresh-tokens.js",
     "meta:threads": "node src/meta-login.js threads",
     "meta:instagram": "node src/meta-login.js instagram",
-    "meta:check": "node src/check-meta.js"
+    "meta:check": "node src/check-meta.js",
+    "insights": "node src/insights.js collect",
+    "insights:report": "node src/insights.js report"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "playwright": "^1.50.0",
     "zod": "^3.24.0"

@@ -1,21 +1,33 @@
 # Olkiv Labs SNS 자동 게시
 
-매일 아침 Claude가 Olkiv Labs 홍보 글과 카드·카드뉴스·릴스를 만들고, 승인하면 Threads와 Instagram에 올립니다.
+매일 밤 Claude가 다음 날 오전·오후·저녁 세 칸의 Olkiv Labs 홍보 글과 카드·카드뉴스·릴스를 만들고, 승인한 것만 각 시각에 Threads와 Instagram에 올립니다.
 
 ```
-08:00 KST  GitHub Actions ─ 주제·형식 선택 → Claude 문구 → 카드 JPEG / 릴스 MP4 → 승인용 Issue
-   ↓       (휴대폰 GitHub 앱으로 확인, 필요하면 본문 편집)
-승인       approved 라벨 또는 /approve 댓글
+21:00 KST  GitHub Actions ─ 칸마다 주제·각도 선택 → Claude 문구 → 카드 JPEG / 릴스 MP4
+           → 칸마다 승인용 Issue + Slack 메시지 ([승인] 버튼)
+   ↓       (문구를 고치려면 Issue 본문 편집)
+승인       Slack [승인] / approved 라벨 / /approve 댓글  → 게시 시각까지 대기 (지났으면 바로)
    ↓
-게시       Threads + Instagram (1장 / 캐러셀 / 영상) → 결과 링크를 Issue에 댓글
-매달 1일    Threads·Instagram 토큰 자동 갱신
+08:00 · 12:30 · 19:30   Threads + Instagram 게시 → 결과 링크를 Issue와 Slack 스레드에
+6시간마다   게시물 인사이트 수집 → 일요일 21:30 Slack 주간 비교 리포트
+매달 1일    Threads 토큰 자동 갱신
 ```
 
-## 게시 형식
-| 요일 | 형식 | 정하는 방법 |
-|---|---|---|
-| 화·목·토 | **릴스** (1080×1920, 15~25초, 무음) | `brand/schedule.json`의 `reel_weekdays` |
-| 그 외 | **카드 1장** 또는 **카드뉴스 5~7장** | Claude가 주제를 보고 고름 (단계·목록·사례는 카드뉴스, 질문·짧은 메시지는 1장) |
+## 하루 시간표와 형식
+| 칸 | 시각 | 형식 | 어울리는 주제 |
+|---|---|---|---|
+| 오전 | 08:00 | 카드 1장 또는 카드뉴스 (Claude가 고름) | 고민 공감, 실용 팁, 오해 풀기 |
+| 오후 | 12:30 | **릴스** (1주차 실험: 오후 릴스 반응 보기) | 팁·공감·사례 등 영상에 맞는 주제 |
+| 저녁 | 19:30 | 카드 1장 또는 카드뉴스 | 가상 사례, 제작 사례, 작업 방식, 참여 유도 |
+
+- 시각과 릴스 칸은 `brand/schedule.json`에서 바꿉니다. `reel_plan`에 `{ "from": "날짜", "slot": "morning" }`처럼 항목을 추가하면 그날부터 릴스 칸이 바뀝니다 (칸별 반응 비교 실험용).
+- 게시는 15분마다 확인하므로 정해진 시각보다 최대 15~20분 늦을 수 있습니다.
+
+## 주제는 이렇게 정합니다
+1. **Slack `/topic <주제>`로 넣은 요청 주제가 먼저** 들어갑니다 (릴스가 아닌 칸부터). 반영되면 그 요청 Issue는 자동으로 닫힙니다. `/topic`만 치면 대기 목록을 보여줍니다.
+2. 나머지 칸은 `brand/topics.json`의 주제 풀(7개 묶음, 26개 주제, 78개 각도)에서 고릅니다.
+   그 칸에 어울리는 묶음 중 가장 오래 안 쓴 것 → 그 안에서 가장 오래 안 쓴 주제 → 가장 오래 안 쓴 각도. 같은 날에는 묶음이 겹치지 않습니다.
+3. Claude는 게시 시간대(출근길·점심·퇴근 후)에 맞는 말투로 쓰고, 최근 제목과 겹치는 표현을 피합니다.
 
 카드뉴스 예시 (실제 Claude가 쓴 글):
 ![카드뉴스 샘플](docs/sample-carousel.jpg)
@@ -33,21 +45,17 @@
 
 TTS 키가 없으면 나레이션 없이 음악만 넣고, Issue에 "나레이션 생략"이라고 표시합니다.
 
-## 수용 기준 (1단계)
-- [ ] 매일 08:00(KST)에 초안 Issue가 1개 열린다 (같은 날 중복 없음)
-- [ ] Issue에 카드 미리보기, Threads 글, Instagram 캡션이 보인다
-- [ ] `approved` 라벨이나 저장소 소유자의 `/approve` 댓글로만 게시된다
+## 수용 기준
+- [ ] 매일 21:00(KST)에 다음 날 세 칸의 초안 Issue와 Slack 메시지가 온다 (칸마다 하나, 중복 없음)
+- [ ] 게시 시각 전에 승인하면 그 시각에, 지난 뒤 승인하면 바로 올라간다
 - [ ] 승인 전에 Issue 본문을 고치면 고친 글이 올라간다
-- [ ] 게시 후 Issue에 두 플랫폼의 링크가 댓글로 달리고 Issue가 닫힌다
-- [ ] 한 플랫폼만 실패하면 `/approve`로 다시 시도할 때 성공한 쪽은 다시 올리지 않는다
-- [ ] 실패하면 Actions가 실패로 표시되어 GitHub 알림 메일이 온다
-- [ ] 최근 7일 안에 쓴 주제는 반복하지 않는다
-- [ ] 릴스 요일에는 릴스, 그 외에는 카드 1장 또는 카드뉴스가 만들어진다
-- [ ] 카드뉴스와 릴스가 두 플랫폼에 같은 형식으로 올라간다
-
-- [ ] 릴스마다 음악 분위기·나레이션 여부와 그 이유가 Issue에 보인다
-
-다음 단계(예정): `/regen` 댓글로 다시 만들기.
+- [ ] 게시 후 Issue와 Slack 스레드에 두 플랫폼의 링크가 달리고 Issue가 닫힌다
+- [ ] 한 플랫폼만 실패하면 다시 승인할 때 성공한 쪽은 다시 올리지 않는다
+- [ ] 실패하면 Actions가 실패로 표시되고 Slack·메일로 알 수 있다
+- [ ] 릴스는 하루 1회, `reel_plan`의 칸에 만들어진다
+- [ ] `/topic`으로 넣은 주제가 다음 초안에 반영되고 요청 Issue가 닫힌다
+- [ ] 같은 날에는 주제 묶음이 겹치지 않는다
+- [ ] 일요일 21:30에 칸·형식별 24시간 지표 비교가 Slack에 온다
 
 ## 처음 설정 (한 번만)
 
@@ -118,7 +126,8 @@ Slack [승인] → Cloudflare Worker (서명 확인, APPROVER_IDS 확인) → Is
    ```
    `wrangler.jsonc`의 `APPROVER_IDS`에 승인할 사람의 Slack 멤버 ID(프로필 → ⋮ → 멤버 ID 복사)를 넣고 다시 `npx wrangler deploy`.
 4. GitHub Secrets: `SLACK_BOT_TOKEN`(Slack 앱 → OAuth & Permissions → `xoxb-…`), `SLACK_CHANNEL_ID`(채널 정보 맨 아래 채널 ID). 비공개 채널이면 채널에 앱을 초대합니다.
-5. `meta-check` 워크플로로 연결을 확인합니다.
+5. **`/topic` 명령**: Slack 앱 → Slash Commands(슬래시 명령) → Create New Command → 명령 `/topic`, Request URL `https://olkiv-autopost-slack.ceo-0b1.workers.dev/slack/command`, 설명 "다음 초안에 넣을 주제" → 저장 후 앱을 다시 설치.
+6. `meta-check` 워크플로로 연결을 확인합니다.
 
 Slack 설정이 없으면 Slack 단계만 건너뛰고, GitHub `/approve`는 언제나 그대로 됩니다.
 
@@ -142,30 +151,37 @@ Slack 설정이 없으면 Slack 단계만 건너뛰고, GitHub `/approve`는 언
 Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어 봅니다.
 
 ## 매일 하는 일
-1. 아침에 Slack(설정한 경우)과 `📝 YYYY-MM-DD 게시물 초안` Issue 알림을 받습니다.
-2. 글을 고치고 싶으면 Issue 본문을 편집합니다 (`<!-- ... -->` 줄은 지우지 마세요).
-3. Slack의 **[✅ 승인하고 게시]** 또는 Issue에 `/approve` 댓글 → 몇십 초 안에 올라가고, 링크가 Issue와 Slack 스레드에 달립니다.
-4. 올리기 싫은 날은 Issue를 닫습니다.
+1. 밤 9시쯤 Slack에 다음 날 초안 3개가 옵니다 (오전·오후·저녁).
+2. 문구를 고치고 싶으면 [GitHub에서 수정]으로 Issue 본문을 편집합니다 (`<!-- ... -->` 줄은 지우지 마세요).
+3. 올릴 것만 **[✅ 승인]** → 각 시각에 올라가고, 결과 링크가 Slack 스레드에 달립니다.
+4. 올리기 싫은 칸은 그냥 두거나 Issue를 닫습니다. 승인을 취소하려면 `approved` 라벨을 뗍니다.
+5. 넣고 싶은 소식이 있으면 언제든 Slack에 `/topic 내용`.
+
+## 인사이트 권한 (조회·반응 수집)
+- **Threads**: 앱 대시보드 → 이용 사례 → 권한에 `threads_manage_insights` 추가 → 내 터미널에서 `npm run meta:threads` 다시 실행 (새 토큰이 저장됨)
+- **Instagram**: API setup with Unified login → 새 구성을 만들 때 `instagram_manage_insights` 포함 → 그 구성의 로그인 URL로 `npm run meta:instagram` 다시 실행
+- 확인: `meta-check` 워크플로의 "인사이트" 줄이 ✅이면 됩니다.
+- 지표는 `insights.json`에 쌓입니다 (공개 저장소라 누구나 볼 수 있습니다).
 
 ## 바꾸고 싶을 때
 | 바꿀 것 | 파일 |
 |---|---|
 | 회사 소개, 사례, 말투 규칙 | `brand/brand.md` (`TODO` 칸을 먼저 채우세요) |
-| 주제 목록 | `brand/topics.json` |
+| 주제 풀·각도·칸별 묶음 | `brand/topics.json` |
 | 카드 디자인 | `src/templates/card.html` |
 | 릴스 디자인·장면 길이 | `src/templates/reel.html` |
-| 릴스 요일 | `brand/schedule.json` |
+| 게시 시각, 릴스 칸 | `brand/schedule.json` |
 | 릴스 배경음악 | `brand/music/` (직접 고른 음원), `src/music.js` (합성 음악) |
 | 나레이션 목소리 | 저장소 Variables의 `TTS_VOICE` (예: `ko-KR-Neural2-C`) |
-| 게시 시간 | `.github/workflows/draft.yml`의 `cron` (UTC 기준) |
+| 초안 만드는 시각 | `.github/workflows/draft.yml`의 `cron` (UTC 기준, 지금 21:00 KST) |
 
 ## 로컬에서 확인
 ```bash
 npm install
 npx playwright install chromium   # 릴스에는 ffmpeg도 필요 (brew install ffmpeg)
-npm run draft:mock     # Claude 없이 예시 문구로 카드뉴스 생성 (--mock=single|carousel|reel)
-npm run draft          # 실제 생성: 이 컴퓨터에 로그인된 Claude Code 사용
-node src/publish.js --issue-file drafts/<날짜>/issue.md --dry-run   # 올릴 내용만 출력
+DRAFT_DATE=2099-01-01 npm run draft:mock   # Claude 없이 예시 문구로 하루치 세 칸 생성 (확인 후 drafts/2099-* 삭제)
+npm run draft          # 실제 생성 (내일 세 칸): 이 컴퓨터에 로그인된 Claude Code 사용. SLOTS=afternoon 처럼 칸 지정 가능
+node src/publish.js --issue-file drafts/<YYYY-MM-DD_HHMM>/issue.md --dry-run   # 올릴 내용만 출력
 ```
 
 ## 기록과 문제 해결
