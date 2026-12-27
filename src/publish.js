@@ -73,8 +73,13 @@ async function main() {
     const word = { ok: "게시 완료", already: "이미 게시됨", dry: "드라이런", skipped: "건너뜀", error: "실패" }[r.status];
     return `- ${icon[r.status]} **${r.label}**: ${word}${tail}`;
   });
-  const failed = results.some((r) => r.status === "error");
-  const summary = `### ${date} 게시 결과\n${lines.join("\n")}\n${failed ? "\n실패한 플랫폼만 다시 올리려면 `/approve` 댓글을 다시 다세요." : ""}`;
+  // 오류가 있거나, 한 곳도 올라가지 않았으면(토큰 미설정 등) 실패로 본다. 이슈를 닫지 않기 위해서다.
+  const posted = results.some((r) => r.status === "ok" || r.status === "already");
+  const failed = results.some((r) => r.status === "error") || (!DRY && !posted);
+  const hint = !posted && !results.some((r) => r.status === "error")
+    ? "\n아직 아무 곳에도 올라가지 않았습니다. Threads·Instagram 토큰을 Secrets에 등록한 뒤 `/approve` 댓글을 다시 다세요."
+    : failed ? "\n실패한 플랫폼만 다시 올리려면 `/approve` 댓글을 다시 다세요." : "";
+  const summary = `### ${date} 게시 결과\n${lines.join("\n")}\n${hint}`;
 
   console.log(summary);
   await writeFile(path.join(ROOT, ".publish-result.md"), summary);
