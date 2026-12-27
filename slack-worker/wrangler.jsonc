@@ -6,7 +6,7 @@
   "vars": {
     "GITHUB_REPO": "maehwa-jay/olkiv-autopost",
     // 승인할 수 있는 Slack 멤버 ID (쉼표로 구분). 배포 전에 채웁니다.
-    "APPROVER_IDS": ""
+    "APPROVER_IDS": "U0A9ALJ9V29"
   }
   // secrets: SLACK_SIGNING_SECRET, GITHUB_TOKEN  →  npx wrangler secret put <NAME>
 }
