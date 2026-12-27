@@ -3,13 +3,13 @@
 // 캐러셀: 장마다 is_carousel_item 컨테이너 → CAROUSEL 컨테이너(children) → 게시
 import { graph, waitUntilReady } from "./meta-http.js";
 
-const BASE = "https://graph.threads.net/v1.0";
+const BASE = "https://graph.threads.com/v1.0";
 
 async function container(token, params, { video = false } = {}) {
   const { id } = await graph("POST", `${BASE}/me/threads`, token, params);
   await waitUntilReady(
     async () => (await graph("GET", `${BASE}/${id}`, token, { fields: "status" })).status,
-    video ? { tries: 60, intervalMs: 5000 } : {},
+    video ? { tries: 36, intervalMs: 10000 } : {},
   );
   return id;
 }
@@ -37,7 +37,7 @@ export async function postToThreads({ text, media, token }) {
 
 export async function refreshThreadsToken(token) {
   const res = await fetch(
-    `https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(token)}`,
+    `https://graph.threads.com/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(token)}`,
   );
   const data = await res.json();
   if (!res.ok || !data.access_token) throw new Error(`Threads 토큰 갱신 실패: ${data.error?.message || res.status}`);

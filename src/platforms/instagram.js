@@ -12,7 +12,7 @@ async function container(B, token, userId, params, { video = false } = {}) {
   const { id } = await graph("POST", `${B}/${userId}/media`, token, params);
   await waitUntilReady(
     async () => (await graph("GET", `${B}/${id}`, token, { fields: "status_code" })).status_code,
-    video ? { tries: 60, intervalMs: 5000 } : {},
+    video ? { tries: 36, intervalMs: 10000 } : {},
   );
   return id;
 }
@@ -20,6 +20,8 @@ async function container(B, token, userId, params, { video = false } = {}) {
 /** media: { type: "single"|"carousel"|"reel", imageUrls?: string[], videoUrl?: string, coverUrl?: string } */
 export async function postToInstagram({ caption, media, token, userId }) {
   const B = base();
+  // 사용자 ID가 없으면 토큰으로 조회한다
+  if (!userId) userId = (await graph("GET", `${B}/me`, token, { fields: "user_id" })).user_id;
   let creationId;
   if (media.type === "reel") {
     if (!media.videoUrl) throw new Error("릴스에는 공개 영상 URL이 필요합니다");

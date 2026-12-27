@@ -55,13 +55,34 @@ TTS 키가 없으면 나레이션 없이 음악만 넣고, Issue에 "나레이�
 이 폴더를 **공개(public) 저장소**로 올립니다. Instagram과 Threads는 공개 URL로만 이미지를 가져가기 때문에, 카드 이미지를 저장소 raw 주소로 넘깁니다.
 비밀 값은 모두 Secrets에 들어가므로 코드에는 남지 않습니다. 비공개 저장소를 쓰려면 `PUBLIC_BASE_URL`에 따로 이미지를 올릴 곳(예: Cloudflare R2)이 필요합니다.
 
-### 2. Meta 개발자 앱
-1. Instagram 계정을 **프로페셔널 계정(비즈니스 또는 크리에이터)**으로 바꿉니다.
-2. [developers.facebook.com](https://developers.facebook.com/)에서 앱을 만들고 두 제품을 추가합니다.
-   - **Threads API**: 권한 `threads_basic`, `threads_content_publish`
-   - **Instagram API (Instagram 로그인)**: 권한 `instagram_business_basic`, `instagram_business_content_publish`
-3. 본인 계정을 앱의 테스터로 추가하면 앱 검수 없이 내 계정에 올릴 수 있습니다.
-4. 각 제품의 토큰 생성 도구로 **장기 토큰(60일)**을 받고, Instagram 사용자 ID도 적어 둡니다.
+### 2. Meta 연결 (Threads · Instagram)
+Meta 개발자 화면은 자주 바뀝니다. 아래는 2026년 12월 공식 문서 기준이고, 메뉴 이름이 조금 다를 수 있습니다.
+**토큰은 이 도구의 도우미 스크립트가 받아서 GitHub Secrets에 바로 저장합니다. 토큰을 복사해 어디에 붙여넣을 필요가 없습니다.**
+
+**Threads**
+1. [Meta 앱 대시보드](https://developers.facebook.com/apps/)에서 앱 만들기 → 사용 사례 **Threads API 액세스** 선택.
+2. 사용 사례 → Threads → 권한에서 `threads_basic`(기본 포함), `threads_content_publish` **추가**.
+3. 같은 화면의 설정에서 **유효한 OAuth 리디렉션 URI**에 `https://olkivlabs.io/` 등록 (내 사이트 주소면 무엇이든 됨).
+4. 앱 역할 → 역할 → 사람 추가 → **Threads 테스터**로 내 Threads 계정 초대.
+   Threads 웹([threads.com](https://www.threads.com/settings/account)) → 계정 설정 → **웹사이트 권한** → 초대 수락.
+5. 내 터미널에서 실행하고 안내를 따릅니다. 앱 설정 → 기본 설정의 **Threads 앱 ID·시크릿**이 필요합니다.
+   ```bash
+   npm run meta:threads
+   ```
+   브라우저에서 승인하면 리디렉션 주소로 이동합니다(페이지가 비어 있어도 됨). 주소창의 주소를 붙여넣으면 60일 토큰으로 바꿔 `THREADS_ACCESS_TOKEN`에 저장합니다.
+
+**Instagram** (Instagram 계정이 **공개 프로페셔널 계정**이어야 합니다)
+1. 앱 대시보드에서 앱 만들기 → 사용 사례 **기타** → 앱 유형 **비즈니스**. (Threads 앱과 따로 만드는 것을 권장)
+2. 제품 목록에서 **Instagram → 설정**. "Instagram 로그인을 통한 API 설정"이 추가됩니다.
+3. **액세스 토큰 생성** 단계에서 내 Instagram 계정을 추가(로그인)하고 토큰을 만들어 복사합니다.
+   권한은 `instagram_business_basic`, `instagram_business_content_publish`. 내 계정에 올리는 것이라 앱 검수는 필요 없습니다.
+4. 내 터미널에서 실행하고 토큰을 붙여넣습니다(화면에 보이지 않음). 계정을 확인한 뒤 `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`를 저장합니다.
+   ```bash
+   npm run meta:instagram
+   ```
+
+**연결 확인 (게시하지 않음)**: Actions → `meta-check` → Run workflow. 계정 이름과 오늘 게시 가능 횟수가 표시됩니다.
+토큰은 매달 1일 `refresh-tokens` 워크플로가 자동으로 연장합니다(60일 안에 한 번은 연장돼야 함).
 
 ### 3. Claude 구독 토큰
 Claude 유료 구독(Pro, Max 등) 계정으로 글을 씁니다. API 키는 필요 없습니다.
@@ -81,9 +102,9 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 | 이름 | 값 |
 |---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token`으로 받은 구독 토큰 |
-| `THREADS_ACCESS_TOKEN` | Threads 장기 토큰 |
-| `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 |
-| `INSTAGRAM_USER_ID` | Instagram 사용자 ID |
+| `THREADS_ACCESS_TOKEN` | Threads 장기 토큰 (`meta:threads`가 자동 저장) |
+| `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 (`meta:instagram`이 자동 저장) |
+| `INSTAGRAM_USER_ID` | Instagram 사용자 ID (`meta:instagram`이 자동 저장, 없으면 토큰으로 조회) |
 | `GOOGLE_TTS_API_KEY` | (선택) 릴스 나레이션용 Google Cloud Text-to-Speech API 키 |
 | `GH_PAT` | 이 저장소의 **Secrets: Read and write** 권한만 준 fine-grained PAT (토큰 자동 갱신용) |
 

@@ -9,7 +9,10 @@
     "draft:mock": "node src/generate-draft.js --mock",
     "publish": "node src/publish.js",
     "publish:dry": "node src/publish.js --dry-run",
-    "refresh-tokens": "node src/refresh-tokens.js"
+    "refresh-tokens": "node src/refresh-tokens.js",
+    "meta:threads": "node src/meta-login.js threads",
+    "meta:instagram": "node src/meta-login.js instagram",
+    "meta:check": "node src/check-meta.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {

@@ -47,7 +47,7 @@ async function main() {
     {
       key: "instagram",
       label: "Instagram",
-      enabled: !!(process.env.INSTAGRAM_ACCESS_TOKEN && process.env.INSTAGRAM_USER_ID),
+      enabled: !!process.env.INSTAGRAM_ACCESS_TOKEN,
       run: () =>
         postToInstagram({ caption, media, token: process.env.INSTAGRAM_ACCESS_TOKEN, userId: process.env.INSTAGRAM_USER_ID }),
     },
