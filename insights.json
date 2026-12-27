@@ -1,0 +1,21 @@
+{
+  "posts": {
+    "2026-12-27": {
+      "slot": "예전(하루 1회)",
+      "slotKey": "legacy",
+      "format": "single",
+      "topic": "제작 사례",
+      "headline": "인터넷이 안 될 때 어디서 막혔는지 바로 보이게",
+      "threads": {
+        "publishedAt": "2026-12-27T14:12:43.320Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18123912737053745/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-27T14:12:52.487Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18144602260724088/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
+    }
+  }
+}
