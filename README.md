@@ -98,6 +98,29 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 만들고 **Cloud Text-to-Speech API**를 켭니다 (결제 계정 연결 필요, 매달 무료 사용량 안에서는 비용 없음).
 2. API 및 서비스 → 사용자 인증 정보 → **API 키**를 만들고, 키 제한에서 Text-to-Speech API만 허용합니다.
 3. `GOOGLE_TTS_API_KEY` Secret에 넣습니다. 넣지 않으면 릴스는 음악만으로 만들어집니다.
+4. `meta-check` 워크플로를 실행하면 시험 음성을 하나 만들어 키가 맞는지 확인합니다.
+
+### 3-2. (선택) Slack 알림과 승인 버튼
+초안이 오면 Slack에 미리보기와 **[✅ 승인하고 게시]** 버튼이 오고, 게시 결과는 같은 스레드에 달립니다.
+버튼 클릭은 `slack-worker/`의 Cloudflare Worker가 받아 서명·승인자를 확인한 뒤 Issue에 `approved` 라벨을 붙입니다.
+
+```
+Slack [승인] → Cloudflare Worker (서명 확인, APPROVER_IDS 확인) → Issue에 approved 라벨 → publish-approved 워크플로
+```
+
+1. Worker 배포: `cd slack-worker && npx wrangler login && npx wrangler deploy` → 나온 `https://olkiv-autopost-slack.….workers.dev` 주소를 적어 둡니다.
+2. Slack 앱: [api.slack.com/apps](https://api.slack.com/apps) → Create New App → **From a manifest** → `slack-worker/slack-app-manifest.yaml`을 붙여넣고 `request_url`을 1의 주소 + `/slack/interactivity`로 바꿉니다 → 워크스페이스에 설치.
+3. Worker 비밀값 (내 터미널에서):
+   ```bash
+   cd slack-worker
+   npx wrangler secret put SLACK_SIGNING_SECRET   # Slack 앱 → Basic Information → Signing Secret
+   npx wrangler secret put GITHUB_TOKEN           # 이 저장소의 Issues: Read and write 권한만 준 fine-grained PAT
+   ```
+   `wrangler.jsonc`의 `APPROVER_IDS`에 승인할 사람의 Slack 멤버 ID(프로필 → ⋮ → 멤버 ID 복사)를 넣고 다시 `npx wrangler deploy`.
+4. GitHub Secrets: `SLACK_BOT_TOKEN`(Slack 앱 → OAuth & Permissions → `xoxb-…`), `SLACK_CHANNEL_ID`(채널 정보 맨 아래 채널 ID). 비공개 채널이면 채널에 앱을 초대합니다.
+5. `meta-check` 워크플로로 연결을 확인합니다.
+
+Slack 설정이 없으면 Slack 단계만 건너뛰고, GitHub `/approve`는 언제나 그대로 됩니다.
 
 ### 4. Secrets 등록
 저장소 Settings → Secrets and variables → Actions:
@@ -109,6 +132,8 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 | `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 (`meta:instagram`이 자동 저장) |
 | `INSTAGRAM_USER_ID` | Instagram 사용자 ID (`meta:instagram`이 자동 저장, 없으면 토큰으로 조회) |
 | `GOOGLE_TTS_API_KEY` | (선택) 릴스 나레이션용 Google Cloud Text-to-Speech API 키 |
+| `SLACK_BOT_TOKEN` | (선택) Slack 봇 토큰 `xoxb-…` |
+| `SLACK_CHANNEL_ID` | (선택) 초안을 받을 Slack 채널 ID |
 | `GH_PAT` | 이 저장소의 **Secrets: Read and write** 권한만 준 fine-grained PAT (토큰 자동 갱신용) |
 
 토큰을 아직 못 받은 플랫폼은 비워 두면 그 플랫폼만 건너뜁니다.
@@ -117,9 +142,9 @@ Actions에서 Claude Code CLI(`claude -p`)를 도구 없이 글쓰기 전용으�
 Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어 봅니다.
 
 ## 매일 하는 일
-1. 아침에 `📝 YYYY-MM-DD 게시물 초안` Issue 알림을 받습니다.
+1. 아침에 Slack(설정한 경우)과 `📝 YYYY-MM-DD 게시물 초안` Issue 알림을 받습니다.
 2. 글을 고치고 싶으면 Issue 본문을 편집합니다 (`<!-- ... -->` 줄은 지우지 마세요).
-3. `/approve` 댓글을 달면 몇십 초 안에 올라가고, 링크가 댓글로 달립니다.
+3. Slack의 **[✅ 승인하고 게시]** 또는 Issue에 `/approve` 댓글 → 몇십 초 안에 올라가고, 링크가 Issue와 Slack 스레드에 달립니다.
 4. 올리기 싫은 날은 Issue를 닫습니다.
 
 ## 바꾸고 싶을 때

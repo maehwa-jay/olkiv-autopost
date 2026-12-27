@@ -1,0 +1,12 @@
+{
+  "name": "olkiv-autopost-slack",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "GITHUB_REPO": "maehwa-jay/olkiv-autopost",
+    // 승인할 수 있는 Slack 멤버 ID (쉼표로 구분). 배포 전에 채웁니다.
+    "APPROVER_IDS": ""
+  }
+  // secrets: SLACK_SIGNING_SECRET, GITHUB_TOKEN  →  npx wrangler secret put <NAME>
+}

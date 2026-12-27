@@ -58,9 +58,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           N: ${{ github.event.issue.number }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         run: |
           [ -f .publish-result.md ] && gh issue comment "$N" --body-file .publish-result.md \
             || gh issue comment "$N" --body "❌ 게시 스크립트가 시작 전에 실패했습니다. Actions 로그를 확인하세요: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # Slack 초안 메시지 스레드에 결과를 단다 (Slack 설정이 없으면 건너뜀)
+          [ -f .publish-result.md ] || echo "❌ 게시 스크립트가 시작 전에 실패했습니다. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > .publish-result.md
+          TS=$(gh issue view "$N" --json comments -q '.comments[].body' | grep -o 'slack-ts:[0-9.]*' | tail -1 | cut -d: -f2)
+          node src/slack.js reply "$TS" .publish-result.md
           if [ "${{ steps.pub.outcome }}" = "success" ]; then
             gh issue edit "$N" --add-label published && gh issue close "$N"
           else

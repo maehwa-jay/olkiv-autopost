@@ -53,7 +53,29 @@ await check("Instagram", ["INSTAGRAM_ACCESS_TOKEN"], async () => {
   return `@${me.username}${me.account_type ? ` (${me.account_type})` : ""}${quota}${note}`;
 });
 
-const summary = `### Meta 연결 확인\n${lines.join("\n")}`;
+await check("Slack", ["SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID"], async () => {
+  const res = await fetch("https://slack.com/api/auth.test", {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.SLACK_BOT_TOKEN}` },
+  });
+  const d = await res.json();
+  if (!d.ok) throw new Error(`auth.test 실패: ${d.error}`);
+  return `${d.team} 워크스페이스 · 봇 @${d.user} · 채널 ${process.env.SLACK_CHANNEL_ID}`;
+});
+
+await check("나레이션 (Google TTS)", ["GOOGLE_TTS_API_KEY"], async () => {
+  const voice = process.env.TTS_VOICE || "ko-KR-Neural2-A";
+  const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(process.env.GOOGLE_TTS_API_KEY)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ input: { text: "올키브 랩스 연결 확인입니다." }, voice: { languageCode: "ko-KR", name: voice }, audioConfig: { audioEncoding: "MP3" } }),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.audioContent) throw new Error(`합성 실패 (${res.status}): ${d.error?.message || "응답 없음"}`);
+  return `${voice} · 시험 음성 ${Math.round((d.audioContent.length * 3) / 4 / 1024)}KB 생성`;
+});
+
+const summary = `### 연결 확인\n${lines.join("\n")}`;
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import("node:fs/promises");
