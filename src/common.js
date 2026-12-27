@@ -40,14 +40,25 @@ export function draftDir(date) {
   return path.join(DRAFTS_DIR, date);
 }
 
-/** 카드 이미지의 공개 URL. Actions에서는 저장소의 raw 주소를 쓴다 (저장소가 공개여야 함). */
-export function publicImageUrl(date) {
-  const rel = `drafts/${date}/card.jpg`;
+/**
+ * drafts/<date>/<file> 의 공개 URL. Meta 서버가 이 주소에서 이미지·영상을 내려받는다 (저장소가 공개여야 함).
+ * - 이미지: raw.githubusercontent.com
+ * - 영상: raw는 MP4를 application/octet-stream으로 주므로, video/mp4로 주는 jsDelivr를 쓴다.
+ *   ref에 커밋 SHA를 넣으면 캐시 문제 없이 그 시점 파일을 가리킨다.
+ */
+export function publicUrl(date, file, { ref } = {}) {
+  const rel = `drafts/${date}/${file}`;
   if (process.env.PUBLIC_BASE_URL) return `${process.env.PUBLIC_BASE_URL.replace(/\/$/, "")}/${rel}`;
   const repo = process.env.GITHUB_REPOSITORY;
-  const branch = process.env.GITHUB_REF_NAME || "main";
-  if (repo) return `https://raw.githubusercontent.com/${repo}/${branch}/${rel}`;
-  return null;
+  if (!repo) return null;
+  const r = ref || process.env.GITHUB_SHA || process.env.GITHUB_REF_NAME || "main";
+  if (file.endsWith(".mp4")) return `https://cdn.jsdelivr.net/gh/${repo}@${r}/${rel}`;
+  return `https://raw.githubusercontent.com/${repo}/${ref || process.env.GITHUB_REF_NAME || "main"}/${rel}`;
+}
+
+/** 한국 시간 요일 (0=일 ... 6=토) */
+export function weekdayKST(date) {
+  return new Date(`${date}T12:00:00+09:00`).getUTCDay();
 }
 
 export function log(event, data = {}) {

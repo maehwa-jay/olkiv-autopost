@@ -1,13 +1,35 @@
 // Threads API: 컨테이너 만들기 → 처리 대기 → 게시
 // https://developers.facebook.com/docs/threads/posts
+// 캐러셀: 장마다 is_carousel_item 컨테이너 → CAROUSEL 컨테이너(children) → 게시
 import { graph, waitUntilReady } from "./meta-http.js";
 
 const BASE = "https://graph.threads.net/v1.0";
 
-export async function postToThreads({ text, imageUrl, token }) {
-  const params = imageUrl ? { media_type: "IMAGE", image_url: imageUrl, text } : { media_type: "TEXT", text };
-  const { id: creationId } = await graph("POST", `${BASE}/me/threads`, token, params);
-  await waitUntilReady(async () => (await graph("GET", `${BASE}/${creationId}`, token, { fields: "status" })).status);
+async function container(token, params, { video = false } = {}) {
+  const { id } = await graph("POST", `${BASE}/me/threads`, token, params);
+  await waitUntilReady(
+    async () => (await graph("GET", `${BASE}/${id}`, token, { fields: "status" })).status,
+    video ? { tries: 60, intervalMs: 5000 } : {},
+  );
+  return id;
+}
+
+/** media: { type: "single"|"carousel"|"reel", imageUrls?: string[], videoUrl?: string } */
+export async function postToThreads({ text, media, token }) {
+  let creationId;
+  if (media.type === "reel") {
+    creationId = await container(token, { media_type: "VIDEO", video_url: media.videoUrl, text }, { video: true });
+  } else if (media.type === "carousel" && media.imageUrls.length > 1) {
+    const children = [];
+    for (const url of media.imageUrls) {
+      children.push(await container(token, { media_type: "IMAGE", image_url: url, is_carousel_item: "true" }));
+    }
+    creationId = await container(token, { media_type: "CAROUSEL", children: children.join(","), text });
+  } else if (media.imageUrls?.[0]) {
+    creationId = await container(token, { media_type: "IMAGE", image_url: media.imageUrls[0], text });
+  } else {
+    creationId = await container(token, { media_type: "TEXT", text });
+  }
   const { id } = await graph("POST", `${BASE}/me/threads_publish`, token, { creation_id: creationId });
   const { permalink } = await graph("GET", `${BASE}/${id}`, token, { fields: "permalink" }).catch(() => ({}));
   return { id, permalink };

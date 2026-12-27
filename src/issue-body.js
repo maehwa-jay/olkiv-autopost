@@ -1,13 +1,25 @@
 // 승인용 GitHub Issue 본문을 만들고, 승인 시 (수정된) 본문에서 글을 다시 읽는다.
 // 이슈 본문의 표시(<!-- ... -->) 사이 글이 최종 게시 문구가 된다. 이슈를 편집하면 수정본이 올라간다.
 
-export function buildIssueBody({ date, topic, post, imageUrl }) {
+const FORMAT_LABEL = { single: "카드 1장", carousel: "카드뉴스", reel: "릴스" };
+
+function preview(media, url) {
+  if (media.type === "reel") {
+    return `<a href="${url(media.video)}"><img src="${url(media.cover)}" width="270" alt="릴스 커버"></a>
+
+▶️ [영상 보기 (${media.duration}초)](${url(media.video)})`;
+  }
+  return media.images.map((f) => `<img src="${url(f)}" width="${media.images.length > 1 ? 220 : 360}" alt="${f}">`).join(" ");
+}
+
+export function buildIssueBody({ date, topic, post, media, url }) {
   const caption = `${post.instagram_caption}\n\n${post.hashtags.join(" ")}`;
+  const count = media.type === "carousel" ? ` ${media.images.length}장` : "";
   return `## ${date} Olkiv Labs 게시물 초안
 
-**주제**: ${topic.pillar} · \`${topic.id}\`
+**형식**: ${FORMAT_LABEL[media.type]}${count} · **주제**: ${topic.pillar} · \`${topic.id}\`
 
-<img src="${imageUrl}" width="360" alt="카드 미리보기">
+${preview(media, url)}
 
 ### Threads
 <!-- THREADS_START -->
@@ -21,7 +33,7 @@ ${caption}
 
 ---
 - ✅ **승인하고 바로 올리기**: \`approved\` 라벨을 붙이거나 \`/approve\` 댓글
-- ✏️ **글 고치기**: 이 이슈 본문을 편집한 뒤 승인 (표시 줄 \`<!-- -->\`은 지우지 마세요)
+- ✏️ **글 고치기**: 이 이슈 본문을 편집한 뒤 승인 (표시 줄 \`<!-- -->\`은 지우지 마세요). 이미지·영상 속 문구는 바뀌지 않습니다.
 - ❌ **오늘은 건너뛰기**: 이슈 닫기
 
 <!-- DRAFT_DATE:${date} -->

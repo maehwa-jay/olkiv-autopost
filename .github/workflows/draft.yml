@@ -31,12 +31,12 @@ jobs:
       - uses: actions/setup-node@v5
         if: steps.check.outputs.skip != 'true'
         with: { node-version: 22, cache: npm }
-      - name: 의존성, Claude Code CLI, 한글 글꼴, Chromium 설치
+      - name: 의존성, Claude Code CLI, 한글 글꼴, ffmpeg, Chromium 설치
         if: steps.check.outputs.skip != 'true'
         run: |
           npm ci
           npm install -g @anthropic-ai/claude-code
-          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk ffmpeg
           npx playwright install --with-deps chromium
       - name: 초안 생성
         if: steps.check.outputs.skip != 'true'

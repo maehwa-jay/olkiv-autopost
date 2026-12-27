@@ -1,26 +1,35 @@
-// 오늘의 초안을 만든다: 주제 선택 → Claude 문구 작성 → 카드 이미지 → drafts/YYYY-MM-DD/
-//   node src/generate-draft.js          실제 생성 (로그인된 Claude Code 또는 CLAUDE_CODE_OAUTH_TOKEN 필요)
-//   node src/generate-draft.js --mock   Claude 없이 예시 문구로 카드만 확인
+// 오늘의 초안을 만든다: 주제·형식 선택 → Claude 문구 작성 → 카드/릴스 렌더링 → drafts/YYYY-MM-DD/
+//   node src/generate-draft.js                    실제 생성 (로그인된 Claude Code 또는 CLAUDE_CODE_OAUTH_TOKEN 필요)
+//   node src/generate-draft.js --mock             Claude 없이 예시 문구로 확인 (캐러셀)
+//   node src/generate-draft.js --mock=single|carousel|reel
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { ROOT, todayKST, readJSON, writeJSON, loadHistory, draftDir, publicImageUrl, log } from "./common.js";
-import { writePost } from "./write-post.js";
-import { renderCard } from "./render-card.js";
+import { ROOT, todayKST, weekdayKST, readJSON, writeJSON, loadHistory, draftDir, publicUrl, log } from "./common.js";
+import { writePost, normalize } from "./write-post.js";
+import { renderCards, renderReel } from "./render-media.js";
 import { buildIssueBody } from "./issue-body.js";
 
-const MOCK = process.argv.includes("--mock");
+const mockArg = process.argv.find((a) => a.startsWith("--mock"));
+const MOCK = mockArg ? mockArg.split("=")[1] || "carousel" : null;
 const date = process.env.DRAFT_DATE || todayKST();
 
-const MOCK_POST = {
-  card_tag: "업무 자동화",
-  card_headline: "엑셀로 버티던 예약,\\n이제 앱이 챙깁니다",
-  card_subline: "우리 가게에 꼭 맞는 도구를 작게, 빠르게 만들어 드립니다.",
-  threads_text:
-    "예약은 카톡으로 받고, 정리는 엑셀에, 확인 문자는 손으로.\n하루 30분씩 새는 시간, 한 달이면 15시간입니다.\n\nOlkiv Labs는 이런 반복 업무를 가게에 꼭 맞는 작은 도구로 바꿔 드립니다.\n가장 귀찮은 한 가지만 알려 주세요. 거기서부터 시작합니다 🙌",
-  instagram_caption:
-    "📅 예약은 카톡, 정리는 엑셀, 확인 문자는 손으로.\n\n예를 들어 하루 30분씩이면 한 달에 15시간이 반복 업무에 들어갑니다.\nOlkiv Labs는 이런 일을 우리 가게에 꼭 맞는 작은 도구로 바꿔 드립니다.\n\n✔ 쓰던 방식 그대로, 필요한 기능만\n✔ 가장 아픈 한 가지부터 작게 시작\n\n👉 프로필 링크에서 편하게 문의하세요.",
-  hashtags: ["#소상공인", "#업무자동화", "#맞춤개발", "#자영업", "#예약관리", "#OlkivLabs"],
-};
+const MOCK_SLIDES = [
+  { kind: "cover", tag: "가상 사례", title: "카페 자동화,\\n뭐부터\\n시작할까요?", body: "단골 관리·원두 재고·마감 정산, 순서를 정해 봤습니다" },
+  { kind: "point", tag: "", title: "마감 정산", body: "매일 하는 일이라 가장 먼저 봅니다.\n카드·현금·배달 매출을 한 화면에 모읍니다." },
+  { kind: "point", tag: "", title: "원두 재고", body: "기준 아래로 내려가면 알림이 옵니다.\n주말 아침에 원두가 모자라는 일을 줄입니다." },
+  { kind: "point", tag: "", title: "단골 관리", body: "자주 드시는 메뉴와 마지막 방문일을 기록합니다." },
+  { kind: "cta", tag: "", title: "우리 가게는\\n뭐부터 할까요?", body: "DM으로 \"카페\"라고 보내 주세요. 무료로 상담해 드립니다." },
+];
+
+function mockPost(format) {
+  return normalize({
+    format,
+    slides: MOCK_SLIDES,
+    threads_text: "마감하고 계산기 앞에 다시 앉는 밤, 있으시죠.\n\n예를 들어 동네 카페라면 마감 정산 → 원두 재고 → 단골 관리 순서로 자동화를 봅니다.\n사장님 가게는 뭐가 제일 번거로우세요?",
+    instagram_caption: "☕ 문 닫고 영수증과 엑셀 앞에 다시 앉는 밤.\n\n예를 들어 동네 카페라고 가정하고 자동화 순서를 정해 봤습니다. (가상의 예시입니다)\n\n👉 DM으로 \"카페\"라고 보내 주세요.",
+    hashtags: ["#카페운영", "#소상공인", "#업무자동화", "#맞춤개발", "#OlkivLabs"],
+  });
+}
 
 async function pickTopic(history) {
   const { topics } = await readJSON(path.join(ROOT, "brand/topics.json"), { topics: [] });
@@ -44,27 +53,37 @@ async function main() {
     return;
   }
   const topic = await pickTopic(history);
+  const { reel_weekdays = [] } = await readJSON(path.join(ROOT, "brand/schedule.json"), {});
+  const reelDay = MOCK ? MOCK === "reel" : reel_weekdays.includes(weekdayKST(date));
   const brand = await readFile(path.join(ROOT, "brand/brand.md"), "utf8");
   const recentHeadlines = Object.values(history.posts).slice(-14).map((p) => p.headline).filter(Boolean);
-  log("draft.start", { date, topic: topic.id, mock: MOCK });
+  log("draft.start", { date, topic: topic.id, reelDay, mock: MOCK });
 
   let post, meta = {};
   if (MOCK) {
-    post = MOCK_POST;
+    post = mockPost(MOCK);
   } else {
-    const r = await writePost({ brand, topic, recentHeadlines });
+    const r = await writePost({ brand, topic, recentHeadlines, reelDay });
     post = r.post;
     meta = { model: r.model, input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens };
   }
 
   const dir = draftDir(date);
   await mkdir(dir, { recursive: true });
-  await renderCard({ tag: post.card_tag, headline: post.card_headline, subline: post.card_subline }, path.join(dir, "card.jpg"));
-  await writeJSON(path.join(dir, "post.json"), { date, topic, post, meta });
+  let media;
+  if (post.format === "reel") {
+    const r = await renderReel(post.slides, dir);
+    media = { type: "reel", video: r.video, cover: r.cover, duration: Math.round(r.duration * 10) / 10 };
+  } else {
+    media = { type: post.format, images: await renderCards(post.slides, dir) };
+  }
+  await writeJSON(path.join(dir, "post.json"), { date, topic, post, media, meta });
 
-  const imageUrl = publicImageUrl(date) || "card.jpg";
-  await writeFile(path.join(dir, "issue.md"), buildIssueBody({ date, topic, post, imageUrl }));
-  log("draft.done", { date, dir: path.relative(ROOT, dir), ...meta });
+  // 이슈 미리보기는 브랜치 기준 주소를 쓴다 (게시할 때는 커밋 SHA 기준 주소를 다시 만든다)
+  const ref = process.env.GITHUB_REF_NAME || "main";
+  const url = (f) => publicUrl(date, f, { ref }) || f;
+  await writeFile(path.join(dir, "issue.md"), buildIssueBody({ date, topic, post, media, url }));
+  log("draft.done", { date, format: post.format, slides: post.slides.length, dir: path.relative(ROOT, dir), ...meta });
 }
 
 main().catch((e) => {

@@ -5,7 +5,7 @@
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { ROOT, HISTORY_FILE, loadHistory, writeJSON, draftDir, publicImageUrl, readJSON, log } from "./common.js";
+import { ROOT, HISTORY_FILE, loadHistory, writeJSON, draftDir, publicUrl, readJSON, log } from "./common.js";
 import { parseIssueBody } from "./issue-body.js";
 import { postToThreads } from "./platforms/threads.js";
 import { postToInstagram } from "./platforms/instagram.js";
@@ -18,12 +18,18 @@ async function main() {
   if (!body) throw new Error("ISSUE_BODY 환경 변수나 --issue-file 이 필요합니다");
   const { date, threads, caption } = parseIssueBody(body);
 
-  if (!existsSync(path.join(draftDir(date), "card.jpg"))) throw new Error(`drafts/${date}/card.jpg 가 없습니다`);
-  const imageUrl = publicImageUrl(date);
-  const draft = await readJSON(path.join(draftDir(date), "post.json"), {});
+  const draft = await readJSON(path.join(draftDir(date), "post.json"), null);
+  if (!draft?.media) throw new Error(`drafts/${date}/post.json 이 없거나 형식이 맞지 않습니다`);
+  const files = draft.media.type === "reel" ? [draft.media.video, draft.media.cover] : draft.media.images;
+  for (const f of files) if (!existsSync(path.join(draftDir(date), f))) throw new Error(`drafts/${date}/${f} 가 없습니다`);
+  const url = (f) => publicUrl(date, f);
+  const media =
+    draft.media.type === "reel"
+      ? { type: "reel", videoUrl: url(draft.media.video), coverUrl: url(draft.media.cover) }
+      : { type: draft.media.type, imageUrls: draft.media.images.map(url) };
 
   const history = await loadHistory();
-  const entry = (history.posts[date] ||= { topicId: draft.topic?.id, headline: draft.post?.card_headline });
+  const entry = (history.posts[date] ||= { topicId: draft.topic?.id, format: draft.media.type, headline: draft.post?.slides?.[0]?.title });
   const results = [];
 
   const targets = [
@@ -31,14 +37,14 @@ async function main() {
       key: "threads",
       label: "Threads",
       enabled: !!process.env.THREADS_ACCESS_TOKEN,
-      run: () => postToThreads({ text: threads, imageUrl, token: process.env.THREADS_ACCESS_TOKEN }),
+      run: () => postToThreads({ text: threads, media, token: process.env.THREADS_ACCESS_TOKEN }),
     },
     {
       key: "instagram",
       label: "Instagram",
       enabled: !!(process.env.INSTAGRAM_ACCESS_TOKEN && process.env.INSTAGRAM_USER_ID),
       run: () =>
-        postToInstagram({ caption, imageUrl, token: process.env.INSTAGRAM_ACCESS_TOKEN, userId: process.env.INSTAGRAM_USER_ID }),
+        postToInstagram({ caption, media, token: process.env.INSTAGRAM_ACCESS_TOKEN, userId: process.env.INSTAGRAM_USER_ID }),
     },
   ];
 
@@ -84,7 +90,7 @@ async function main() {
   console.log(summary);
   await writeFile(path.join(ROOT, ".publish-result.md"), summary);
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `failed=${failed}\n`);
-  if (DRY) console.log(`\n--- Threads ---\n${threads}\n\n--- Instagram ---\n${caption}\n\n이미지 URL: ${imageUrl ?? "(로컬: 공개 URL 없음)"}`);
+  if (DRY) console.log(`\n--- Threads ---\n${threads}\n\n--- Instagram ---\n${caption}\n\n미디어(${media.type}): ${JSON.stringify(media)}`);
   if (failed) process.exitCode = 1;
 }
 

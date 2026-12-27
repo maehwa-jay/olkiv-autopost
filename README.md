@@ -1,17 +1,28 @@
 # Olkiv Labs SNS 자동 게시
 
-매일 아침 Claude가 Olkiv Labs 홍보 글과 카드 이미지를 만들고, 승인하면 Threads와 Instagram에 올립니다.
+매일 아침 Claude가 Olkiv Labs 홍보 글과 카드·카드뉴스·릴스를 만들고, 승인하면 Threads와 Instagram에 올립니다.
 
 ```
-08:00 KST  GitHub Actions ─ 주제 선택 → Claude 문구 → 카드 JPEG → 승인용 Issue
+08:00 KST  GitHub Actions ─ 주제·형식 선택 → Claude 문구 → 카드 JPEG / 릴스 MP4 → 승인용 Issue
    ↓       (휴대폰 GitHub 앱으로 확인, 필요하면 본문 편집)
 승인       approved 라벨 또는 /approve 댓글
    ↓
-게시       Threads(이미지+글) + Instagram(카드+캡션) → 결과 링크를 Issue에 댓글
+게시       Threads + Instagram (1장 / 캐러셀 / 영상) → 결과 링크를 Issue에 댓글
 매달 1일    Threads·Instagram 토큰 자동 갱신
 ```
 
-![샘플 카드](docs/sample-card.jpg)
+## 게시 형식
+| 요일 | 형식 | 정하는 방법 |
+|---|---|---|
+| 화·목·토 | **릴스** (1080×1920, 15~25초, 무음) | `brand/schedule.json`의 `reel_weekdays` |
+| 그 외 | **카드 1장** 또는 **카드뉴스 5~7장** | Claude가 주제를 보고 고름 (단계·목록·사례는 카드뉴스, 질문·짧은 메시지는 1장) |
+
+카드뉴스 예시 (실제 Claude가 쓴 글):
+![카드뉴스 샘플](docs/sample-carousel.jpg)
+
+릴스 예시: [docs/sample-reel.mp4](docs/sample-reel.mp4) · 카드 1장: [docs/sample-card.jpg](docs/sample-card.jpg)
+
+릴스에는 소리가 없습니다(무음 트랙 포함). 배경음악이 필요하면 저작권 문제가 없는 음원을 `src/render-media.js`에서 넣도록 다음 단계에서 다룹니다.
 
 ## 수용 기준 (1단계)
 - [ ] 매일 08:00(KST)에 초안 Issue가 1개 열린다 (같은 날 중복 없음)
@@ -22,8 +33,10 @@
 - [ ] 한 플랫폼만 실패하면 `/approve`로 다시 시도할 때 성공한 쪽은 다시 올리지 않는다
 - [ ] 실패하면 Actions가 실패로 표시되어 GitHub 알림 메일이 온다
 - [ ] 최근 7일 안에 쓴 주제는 반복하지 않는다
+- [ ] 릴스 요일에는 릴스, 그 외에는 카드 1장 또는 카드뉴스가 만들어진다
+- [ ] 카드뉴스와 릴스가 두 플랫폼에 같은 형식으로 올라간다
 
-2단계(예정): 주 2~3회 릴스 영상 자동 생성, `/regen` 댓글로 다시 만들기.
+다음 단계(예정): `/regen` 댓글로 다시 만들기, 릴스 배경음악.
 
 ## 처음 설정 (한 번만)
 
@@ -74,13 +87,15 @@ Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어
 | 회사 소개, 사례, 말투 규칙 | `brand/brand.md` (`TODO` 칸을 먼저 채우세요) |
 | 주제 목록 | `brand/topics.json` |
 | 카드 디자인 | `src/templates/card.html` |
+| 릴스 디자인·장면 길이 | `src/templates/reel.html` |
+| 릴스 요일 | `brand/schedule.json` |
 | 게시 시간 | `.github/workflows/draft.yml`의 `cron` (UTC 기준) |
 
 ## 로컬에서 확인
 ```bash
 npm install
-npx playwright install chromium
-npm run draft:mock     # Claude 없이 예시 문구로 drafts/<오늘>/card.jpg 생성
+npx playwright install chromium   # 릴스에는 ffmpeg도 필요 (brew install ffmpeg)
+npm run draft:mock     # Claude 없이 예시 문구로 카드뉴스 생성 (--mock=single|carousel|reel)
 npm run draft          # 실제 생성: 이 컴퓨터에 로그인된 Claude Code 사용
 node src/publish.js --issue-file drafts/<날짜>/issue.md --dry-run   # 올릴 내용만 출력
 ```

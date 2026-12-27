@@ -1,6 +1,6 @@
 // Instagram API (Instagram 로그인 방식): 컨테이너 만들기 → 처리 대기 → 게시
 // https://developers.facebook.com/docs/instagram-platform/content-publishing
-// 프로페셔널(비즈니스/크리에이터) 계정 필요. 이미지는 공개 URL의 JPEG여야 함.
+// 프로페셔널(비즈니스/크리에이터) 계정 필요. 이미지는 공개 URL의 JPEG, 영상은 공개 URL의 MP4.
 import { graph, waitUntilReady } from "./meta-http.js";
 
 function base() {
@@ -8,11 +8,36 @@ function base() {
   return v ? `https://graph.instagram.com/${v}` : "https://graph.instagram.com";
 }
 
-export async function postToInstagram({ caption, imageUrl, token, userId }) {
-  if (!imageUrl) throw new Error("Instagram 게시에는 공개 이미지 URL이 필요합니다");
+async function container(B, token, userId, params, { video = false } = {}) {
+  const { id } = await graph("POST", `${B}/${userId}/media`, token, params);
+  await waitUntilReady(
+    async () => (await graph("GET", `${B}/${id}`, token, { fields: "status_code" })).status_code,
+    video ? { tries: 60, intervalMs: 5000 } : {},
+  );
+  return id;
+}
+
+/** media: { type: "single"|"carousel"|"reel", imageUrls?: string[], videoUrl?: string, coverUrl?: string } */
+export async function postToInstagram({ caption, media, token, userId }) {
   const B = base();
-  const { id: creationId } = await graph("POST", `${B}/${userId}/media`, token, { image_url: imageUrl, caption });
-  await waitUntilReady(async () => (await graph("GET", `${B}/${creationId}`, token, { fields: "status_code" })).status_code);
+  let creationId;
+  if (media.type === "reel") {
+    if (!media.videoUrl) throw new Error("릴스에는 공개 영상 URL이 필요합니다");
+    const params = { media_type: "REELS", video_url: media.videoUrl, caption, share_to_feed: "true" };
+    if (media.coverUrl) params.cover_url = media.coverUrl;
+    creationId = await container(B, token, userId, params, { video: true });
+  } else {
+    if (!media.imageUrls?.length) throw new Error("Instagram 게시에는 공개 이미지 URL이 필요합니다");
+    if (media.type === "carousel" && media.imageUrls.length > 1) {
+      const children = [];
+      for (const url of media.imageUrls.slice(0, 10)) {
+        children.push(await container(B, token, userId, { image_url: url, is_carousel_item: "true" }));
+      }
+      creationId = await container(B, token, userId, { media_type: "CAROUSEL", children: children.join(","), caption });
+    } else {
+      creationId = await container(B, token, userId, { image_url: media.imageUrls[0], caption });
+    }
+  }
   const { id } = await graph("POST", `${B}/${userId}/media_publish`, token, { creation_id: creationId });
   const { permalink } = await graph("GET", `${B}/${id}`, token, { fields: "permalink" }).catch(() => ({}));
   return { id, permalink };
