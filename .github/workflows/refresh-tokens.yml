@@ -22,4 +22,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_API: ${{ vars.INSTAGRAM_API }}
         run: node src/refresh-tokens.js

@@ -8,7 +8,6 @@ import { execFileSync } from "node:child_process";
 
 const REPO = process.env.REPO || "maehwa-jay/olkiv-autopost";
 const THREADS = "https://graph.threads.com";
-const IG = "https://graph.instagram.com";
 
 function ask(question, { hidden = false } = {}) {
   return new Promise((resolve) => {
@@ -79,30 +78,20 @@ Threads 사용 사례 설정의 "유효한 OAuth 리디렉션 URI"에 아래 주
 }
 
 async function instagram() {
-  console.log(`\n[Instagram 연결]
-Meta 앱 대시보드 → Instagram → "Instagram 로그인을 통한 API 설정" → 액세스 토큰 생성에서
-내 계정을 추가하고 토큰을 만든 뒤 복사해 두세요.\n`);
-  let token = await ask("Instagram 액세스 토큰 (입력이 보이지 않습니다): ", { hidden: true });
-  let me;
+  const { resolveAccount, IG_MODE } = await import("./platforms/instagram.js");
+  console.log(`\n[Instagram 연결 · ${IG_MODE === "unified" ? "통합 로그인" : "Instagram 로그인"}]
+Meta 앱 대시보드 → 이용 사례 → Instagram API → API setup with Unified login 에서
+구성을 만든 뒤 "액세스 토큰 생성"으로 받은 토큰을 붙여넣으세요. (토큰은 한 번만 보입니다)\n`);
+  const token = await ask("Instagram 액세스 토큰 (입력이 보이지 않습니다): ", { hidden: true });
+  let acct;
   try {
-    me = await getJSON(`${IG}/me?${new URLSearchParams({ fields: "user_id,username,account_type", access_token: token })}`);
+    acct = await resolveAccount(token);
   } catch (e) {
     throw new Error(`토큰 확인 실패: ${e.message}`);
   }
-  // 짧은 토큰(1시간)이었다면 60일 토큰으로 바꾼다. 앱 시크릿이 필요하다.
-  const tryLong = await ask("이 토큰을 60일 토큰으로 바꿀까요? 대시보드 토큰이 이미 60일짜리면 Enter [y/N]: ");
-  if (/^y/i.test(tryLong)) {
-    const secret = await ask("Instagram 앱 시크릿 (입력이 보이지 않습니다): ", { hidden: true });
-    const long = await getJSON(`${IG}/access_token?${new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: secret, access_token: token })}`);
-    token = long.access_token;
-    console.log(`60일 토큰으로 바꿨습니다 (약 ${Math.round(long.expires_in / 86400)}일)`);
-  }
-  console.log(`\nInstagram 계정 @${me.username} (${me.account_type}) 확인, 사용자 ID ${me.user_id}`);
-  if (me.account_type && !/BUSINESS|MEDIA_CREATOR|CREATOR/i.test(me.account_type)) {
-    console.log("⚠️  프로페셔널(비즈니스/크리에이터) 계정이 아니면 게시할 수 없습니다.");
-  }
+  console.log(`\nInstagram 계정 @${acct.username} 확인, 계정 ID ${acct.id}`);
   saveSecret("INSTAGRAM_ACCESS_TOKEN", token);
-  saveSecret("INSTAGRAM_USER_ID", String(me.user_id));
+  saveSecret("INSTAGRAM_USER_ID", String(acct.id));
 }
 
 const which = process.argv[2];

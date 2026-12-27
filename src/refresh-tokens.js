@@ -2,12 +2,13 @@
 // Actions에서 GH_TOKEN(Secrets 쓰기 권한이 있는 PAT)과 gh CLI가 필요하다.
 import { execFileSync } from "node:child_process";
 import { refreshThreadsToken } from "./platforms/threads.js";
-import { refreshInstagramToken } from "./platforms/instagram.js";
+import { refreshInstagramToken, IG_MODE } from "./platforms/instagram.js";
 import { log } from "./common.js";
 
 const jobs = [
   { secret: "THREADS_ACCESS_TOKEN", refresh: refreshThreadsToken },
-  { secret: "INSTAGRAM_ACCESS_TOKEN", refresh: refreshInstagramToken },
+  // 통합 로그인의 시스템 사용자 토큰은 이 방식으로 갱신하지 않는다 (만료 기간은 대시보드 구성에서 정함)
+  ...(IG_MODE === "instagram-login" ? [{ secret: "INSTAGRAM_ACCESS_TOKEN", refresh: refreshInstagramToken }] : []),
 ];
 
 let failed = false;

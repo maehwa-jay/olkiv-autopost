@@ -72,17 +72,20 @@ Meta 개발자 화면은 자주 바뀝니다. 아래는 2026년 12월 공식 문
    브라우저에서 승인하면 리디렉션 주소로 이동합니다(페이지가 비어 있어도 됨). 주소창의 주소를 붙여넣으면 60일 토큰으로 바꿔 `THREADS_ACCESS_TOKEN`에 저장합니다.
 
 **Instagram** (Instagram 계정이 **공개 프로페셔널 계정**이어야 합니다)
-1. 앱 대시보드에서 앱 만들기 → 사용 사례 **기타** → 앱 유형 **비즈니스**. (Threads 앱과 따로 만드는 것을 권장)
-2. 제품 목록에서 **Instagram → 설정**. "Instagram 로그인을 통한 API 설정"이 추가됩니다.
-3. **액세스 토큰 생성** 단계에서 내 Instagram 계정을 추가(로그인)하고 토큰을 만들어 복사합니다.
-   권한은 `instagram_business_basic`, `instagram_business_content_publish`. 내 계정에 올리는 것이라 앱 검수는 필요 없습니다.
-4. 내 터미널에서 실행하고 토큰을 붙여넣습니다(화면에 보이지 않음). 계정을 확인한 뒤 `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`를 저장합니다.
+2026년 이후 새 앱은 **통합 로그인(Unified login)**만 쓸 수 있습니다. API 주소는 `graph.facebook.com`이고, 토큰은 비즈니스 포트폴리오에 속한 시스템 사용자 토큰입니다. Facebook 페이지는 필요 없습니다.
+1. 앱 만들기 → 이용 사례 **Instagram에서 메시지 및 콘텐츠 관리** → 비즈니스 포트폴리오는 나중에.
+2. 이용 사례 → 맞춤 설정 → **API setup with Unified login** → 비즈니스 포트폴리오 연결(없으면 새로 만들기, 인증 불필요).
+3. **새로운 구성 만들기** → 만료 "만료되지 않음" 확인 → 이 구성 사용. 리디렉션 URL에 `https://olkivlabs.io/` 저장.
+4. 앱 역할 → 역할 → 사람 추가 → **Instagram 테스터**로 내 계정 초대 → Instagram 앱/웹의 설정 → 앱 및 웹사이트 → 테스터 초대에서 수락.
+5. 같은 화면의 **액세스 토큰 생성**에서 내 계정 토큰을 만들어 복사합니다 (한 번만 보입니다).
+6. 내 터미널에서 실행하고 토큰을 붙여넣습니다. 계정 ID를 찾아 `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`를 저장합니다.
    ```bash
    npm run meta:instagram
    ```
+예전 Instagram 로그인 앱을 쓰는 경우에는 저장소 Variables에 `INSTAGRAM_API=instagram-login`을 넣습니다.
 
 **연결 확인 (게시하지 않음)**: Actions → `meta-check` → Run workflow. 계정 이름과 오늘 게시 가능 횟수가 표시됩니다.
-토큰은 매달 1일 `refresh-tokens` 워크플로가 자동으로 연장합니다(60일 안에 한 번은 연장돼야 함).
+Threads 토큰은 매달 1일 `refresh-tokens` 워크플로가 자동으로 연장합니다(60일 안에 한 번은 연장돼야 함). Instagram 시스템 사용자 토큰은 구성에서 "만료되지 않음"을 골랐다면 연장이 필요 없습니다.
 
 ### 3. Claude 구독 토큰
 Claude 유료 구독(Pro, Max 등) 계정으로 글을 씁니다. API 키는 필요 없습니다.
