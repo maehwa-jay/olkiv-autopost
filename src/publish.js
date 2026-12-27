@@ -19,6 +19,11 @@ async function main() {
   const { date, threads, caption } = parseIssueBody(body);
 
   const draft = await readJSON(path.join(draftDir(date), "post.json"), null);
+  // 형식 다양화 전에 만든 초안(card.jpg 1장)도 올릴 수 있게 한다
+  if (draft && !draft.media && existsSync(path.join(draftDir(date), "card.jpg"))) {
+    draft.media = { type: "single", images: ["card.jpg"] };
+    draft.post = { ...draft.post, slides: [{ title: draft.post?.card_headline }] };
+  }
   if (!draft?.media) throw new Error(`drafts/${date}/post.json 이 없거나 형식이 맞지 않습니다`);
   const files = draft.media.type === "reel" ? [draft.media.video, draft.media.cover] : draft.media.images;
   for (const f of files) if (!existsSync(path.join(draftDir(date), f))) throw new Error(`drafts/${date}/${f} 가 없습니다`);
