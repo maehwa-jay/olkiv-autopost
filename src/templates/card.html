@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Olkiv Labs card</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #171b20; --line: #2a3037;
+    --txt: #e5e9ed; --muted: #8b98a5; --mint: #72e5be; --amber: #f1bd73;
+    --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body {
+    background: var(--bg); color: var(--txt); font-family: var(--sans);
+    padding: 96px 88px; display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  /* 은은한 격자와 민트 빛 */
+  body::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 54px 54px; opacity: .35;
+    mask-image: radial-gradient(ellipse at 85% 10%, #000 0%, transparent 60%);
+  }
+  body::after {
+    content: ""; position: absolute; width: 760px; height: 760px; right: -260px; top: -300px;
+    background: radial-gradient(circle, rgba(114,229,190,.18), transparent 65%);
+  }
+  .brand { display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 700; letter-spacing: .08em; position: relative; z-index: 1; }
+  .brand .dot { width: 22px; height: 22px; border-radius: 6px; background: var(--mint); }
+  .brand span { color: var(--mint); }
+  .tag {
+    margin-top: 230px; align-self: flex-start; position: relative; z-index: 1;
+    font-size: 30px; font-weight: 700; color: var(--mint);
+    border: 2px solid var(--mint); border-radius: 999px; padding: 12px 30px;
+  }
+  .headline {
+    margin-top: 44px; font-size: 104px; line-height: 1.22; font-weight: 800; letter-spacing: -0.03em;
+    white-space: pre-line; word-break: keep-all; position: relative; z-index: 1;
+  }
+  .subline {
+    margin-top: 48px; font-size: 40px; line-height: 1.5; color: var(--muted); word-break: keep-all;
+    position: relative; z-index: 1; max-width: 860px;
+  }
+  .foot {
+    margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+    border-top: 2px solid var(--line); padding-top: 40px; font-size: 30px; color: var(--muted); position: relative; z-index: 1;
+  }
+  .foot b { color: var(--txt); font-weight: 700; }
+  .foot .cta { color: var(--bg); background: var(--mint); font-weight: 700; padding: 14px 30px; border-radius: 14px; }
+</style>
+</head>
+<body>
+  <div class="brand"><div class="dot"></div>OLKIV <span>LABS</span></div>
+  <div class="tag" id="tag">업무 자동화</div>
+  <h1 class="headline" id="headline">엑셀로 버티던 예약,
+이제 앱이 챙깁니다</h1>
+  <p class="subline" id="subline">우리 가게에 꼭 맞는 도구를 작게, 빠르게 만들어 드립니다.</p>
+  <div class="foot"><span><b>olkivlabs.io</b> · 맞춤 업무 도구 제작</span><span class="cta">프로필 링크에서 문의</span></div>
+</body>
+</html>

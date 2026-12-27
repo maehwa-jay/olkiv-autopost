@@ -1,0 +1,54 @@
+# 매일 08:00(KST) 초안을 만들어 승인용 이슈를 연다.
+name: daily-draft
+on:
+  schedule:
+    - cron: "0 23 * * *" # UTC 23:00 = KST 08:00
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: { group: draft, cancel-in-progress: false }
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 한글 글꼴과 Chromium 설치
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+          npx playwright install --with-deps chromium
+      - name: 초안 생성
+        id: gen
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          DATE=$(TZ=Asia/Seoul date +%F)
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+          DRAFT_DATE=$DATE node src/generate-draft.js
+      - name: 초안 커밋 (이미지가 공개 URL로 열리도록)
+        run: |
+          git config user.name "olkiv-autopost[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add drafts
+          git diff --cached --quiet || git commit -m "draft: ${{ steps.gen.outputs.date }}"
+          git push
+      - name: 승인용 이슈 열기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATE: ${{ steps.gen.outputs.date }}
+        run: |
+          [ -f "drafts/$DATE/issue.md" ] || { echo "초안 없음 (이미 게시된 날짜)"; exit 0; }
+          gh label create draft --color 72e5be --force
+          gh label create approved --color 0e8a16 --force
+          gh label create published --color 5319e7 --force
+          if gh issue list --label draft --state open --search "$DATE in:title" --json number -q '.[0].number' | grep -q .; then
+            echo "이미 열린 이슈가 있습니다"; exit 0
+          fi
+          gh issue create --title "📝 $DATE 게시물 초안" --label draft --body-file "drafts/$DATE/issue.md"

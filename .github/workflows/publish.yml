@@ -1,0 +1,67 @@
+# 초안 이슈에 approved 라벨이 붙거나, 저장소 소유자가 /approve 댓글을 달면 게시한다.
+name: publish-approved
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+# 동시에 두 번 승인돼도 하나씩 처리 (중복 게시는 history.json으로 한 번 더 막음)
+concurrency: { group: publish, cancel-in-progress: false }
+
+jobs:
+  publish:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'draft') &&
+      !contains(github.event.issue.labels.*.name, 'published') &&
+      github.event.issue.state == 'open' &&
+      (
+        (github.event_name == 'issues' && github.event.label.name == 'approved') ||
+        (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/approve') &&
+         github.event.comment.author_association == 'OWNER')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - name: 최신 이슈 본문으로 게시
+        id: pub
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_API_VERSION: ${{ vars.INSTAGRAM_API_VERSION }}
+        run: |
+          # 승인 직전에 편집한 내용까지 반영되도록 이슈 본문을 새로 읽는다
+          export ISSUE_BODY="$(gh issue view ${{ github.event.issue.number }} --json body -q .body)"
+          node src/publish.js
+      - name: 게시 기록 커밋
+        if: always()
+        run: |
+          git config user.name "olkiv-autopost[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add history.json 2>/dev/null || true
+          git diff --cached --quiet || { git commit -m "publish: issue #${{ github.event.issue.number }}"; git pull --rebase && git push; }
+      - name: 결과를 이슈에 남기기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          [ -f .publish-result.md ] && gh issue comment "$N" --body-file .publish-result.md \
+            || gh issue comment "$N" --body "❌ 게시 스크립트가 시작 전에 실패했습니다. Actions 로그를 확인하세요: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ "${{ steps.pub.outcome }}" = "success" ]; then
+            gh issue edit "$N" --add-label published && gh issue close "$N"
+          else
+            exit 1  # 실패를 Actions에 표시해 GitHub 알림 메일이 가게 한다
+          fi

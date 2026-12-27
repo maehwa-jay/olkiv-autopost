@@ -1,0 +1,89 @@
+# Olkiv Labs SNS 자동 게시
+
+매일 아침 Claude가 Olkiv Labs 홍보 글과 카드 이미지를 만들고, 승인하면 Threads와 Instagram에 올립니다.
+
+```
+08:00 KST  GitHub Actions ─ 주제 선택 → Claude 문구 → 카드 JPEG → 승인용 Issue
+   ↓       (휴대폰 GitHub 앱으로 확인, 필요하면 본문 편집)
+승인       approved 라벨 또는 /approve 댓글
+   ↓
+게시       Threads(이미지+글) + Instagram(카드+캡션) → 결과 링크를 Issue에 댓글
+매달 1일    Threads·Instagram 토큰 자동 갱신
+```
+
+![샘플 카드](docs/sample-card.jpg)
+
+## 수용 기준 (1단계)
+- [ ] 매일 08:00(KST)에 초안 Issue가 1개 열린다 (같은 날 중복 없음)
+- [ ] Issue에 카드 미리보기, Threads 글, Instagram 캡션이 보인다
+- [ ] `approved` 라벨이나 저장소 소유자의 `/approve` 댓글로만 게시된다
+- [ ] 승인 전에 Issue 본문을 고치면 고친 글이 올라간다
+- [ ] 게시 후 Issue에 두 플랫폼의 링크가 댓글로 달리고 Issue가 닫힌다
+- [ ] 한 플랫폼만 실패하면 `/approve`로 다시 시도할 때 성공한 쪽은 다시 올리지 않는다
+- [ ] 실패하면 Actions가 실패로 표시되어 GitHub 알림 메일이 온다
+- [ ] 최근 7일 안에 쓴 주제는 반복하지 않는다
+
+2단계(예정): 주 2~3회 릴스 영상 자동 생성, `/regen` 댓글로 다시 만들기.
+
+## 처음 설정 (한 번만)
+
+### 1. GitHub 저장소
+이 폴더를 **공개(public) 저장소**로 올립니다. Instagram과 Threads는 공개 URL로만 이미지를 가져가기 때문에, 카드 이미지를 저장소 raw 주소로 넘깁니다.
+비밀 값은 모두 Secrets에 들어가므로 코드에는 남지 않습니다. 비공개 저장소를 쓰려면 `PUBLIC_BASE_URL`에 따로 이미지를 올릴 곳(예: Cloudflare R2)이 필요합니다.
+
+### 2. Meta 개발자 앱
+1. Instagram 계정을 **프로페셔널 계정(비즈니스 또는 크리에이터)**으로 바꿉니다.
+2. [developers.facebook.com](https://developers.facebook.com/)에서 앱을 만들고 두 제품을 추가합니다.
+   - **Threads API**: 권한 `threads_basic`, `threads_content_publish`
+   - **Instagram API (Instagram 로그인)**: 권한 `instagram_business_basic`, `instagram_business_content_publish`
+3. 본인 계정을 앱의 테스터로 추가하면 앱 검수 없이 내 계정에 올릴 수 있습니다.
+4. 각 제품의 토큰 생성 도구로 **장기 토큰(60일)**을 받고, Instagram 사용자 ID도 적어 둡니다.
+
+### 3. Anthropic API 키
+[Claude Console](https://platform.claude.com/)에서 키를 만듭니다. 이 키는 GitHub Actions에서 쓰므로 Secrets에 넣습니다.
+모델은 `claude-opus-5-6`을 씁니다. 이 모델은 30일 데이터 보관이 필요합니다(ZDR 조직이면 `src/write-post.js`의 모델을 `claude-opus-5-5`로 바꾸세요). 하루 한 번 호출이라 비용은 아주 적습니다.
+
+### 4. Secrets 등록
+저장소 Settings → Secrets and variables → Actions:
+
+| 이름 | 값 |
+|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic API 키 |
+| `THREADS_ACCESS_TOKEN` | Threads 장기 토큰 |
+| `INSTAGRAM_ACCESS_TOKEN` | Instagram 장기 토큰 |
+| `INSTAGRAM_USER_ID` | Instagram 사용자 ID |
+| `GH_PAT` | 이 저장소의 **Secrets: Read and write** 권한만 준 fine-grained PAT (토큰 자동 갱신용) |
+
+토큰을 아직 못 받은 플랫폼은 비워 두면 그 플랫폼만 건너뜁니다.
+
+### 5. 첫 실행
+Actions 탭 → `daily-draft` → **Run workflow**로 바로 초안을 만들어 봅니다.
+
+## 매일 하는 일
+1. 아침에 `📝 YYYY-MM-DD 게시물 초안` Issue 알림을 받습니다.
+2. 글을 고치고 싶으면 Issue 본문을 편집합니다 (`<!-- ... -->` 줄은 지우지 마세요).
+3. `/approve` 댓글을 달면 몇십 초 안에 올라가고, 링크가 댓글로 달립니다.
+4. 올리기 싫은 날은 Issue를 닫습니다.
+
+## 바꾸고 싶을 때
+| 바꿀 것 | 파일 |
+|---|---|
+| 회사 소개, 사례, 말투 규칙 | `brand/brand.md` (`TODO` 칸을 먼저 채우세요) |
+| 주제 목록 | `brand/topics.json` |
+| 카드 디자인 | `src/templates/card.html` |
+| 게시 시간 | `.github/workflows/draft.yml`의 `cron` (UTC 기준) |
+
+## 로컬에서 확인
+```bash
+npm install
+npx playwright install chromium
+npm run draft:mock     # Claude 없이 예시 문구로 drafts/<오늘>/card.jpg 생성
+npm run draft          # 실제 생성: .env에 ANTHROPIC_API_KEY 필요
+node src/publish.js --issue-file drafts/<날짜>/issue.md --dry-run   # 올릴 내용만 출력
+```
+
+## 기록과 문제 해결
+- `history.json`: 날짜별 주제, 게시 ID, 링크. 같은 날짜의 중복 게시를 막는 데도 씁니다.
+- 모든 스크립트는 한 줄 JSON 로그(`draft.done`, `publish.ok`, `publish.error` 등)를 남깁니다.
+- 되돌리기: 게시물 삭제는 각 앱에서 직접 합니다. 이 도구는 삭제 API를 호출하지 않습니다.
+- 잠시 멈추기: Actions 탭에서 `daily-draft` 워크플로를 Disable 합니다.
