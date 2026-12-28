@@ -50,6 +50,24 @@
         "snapshots": [],
         "error": "GET /v27.0/17894447586478984/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
       }
+    },
+    "2026-12-28_1930": {
+      "slot": "저녁",
+      "slotKey": "evening",
+      "format": "carousel",
+      "role": "brand",
+      "topic": "참여 유도",
+      "headline": "이런 고민이면\n상담해 보세요",
+      "threads": {
+        "publishedAt": "2026-12-28T11:28:44.968Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18040609691908939/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-28T11:29:20.528Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18146161819725395/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
     }
   }
 }
