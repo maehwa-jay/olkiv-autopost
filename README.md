@@ -41,7 +41,11 @@
 
 **3D 모션 릴스 (주 1회)**: 카드뉴스 대신 three.js 3D 그래픽 영상입니다 (`src/templates/motion.html`). Claude가 장면 종류를 골라 이야기를 짭니다.
 `hook`(떠다니는 블록) · `chaos`(어지러운 업무 카드) → `order`(한 줄 정리 + 체크) · `flow`(입력 → 맞춤 도구 → 결과) · `device`(3D 휴대폰 할 일 체크) · `steps`(블록 쌓기) · `outro`(브랜드 마크).
-GPU 없는 Actions에서도 소프트웨어 WebGL로 렌더링합니다 (25초 영상 기준 이 Mac에서 약 2분, Actions는 더 걸릴 수 있음).
+GPU 없는 Actions에서도 소프트웨어 WebGL로 렌더링합니다 (28초 영상, Actions에서 약 3분 반).
+
+![3D 모션 릴스 샘플](docs/sample-motion.jpg)
+
+영상 샘플: [docs/sample-motion.mp4](docs/sample-motion.mp4)
 
 카드뉴스 예시 (실제 Claude가 쓴 글):
 ![카드뉴스 샘플](docs/sample-carousel.jpg)
