@@ -35,7 +35,7 @@ export async function publishIssue(body, { dry = false } = {}) {
       : { type: draft.media.type, imageUrls: draft.media.images.map(url) };
 
   const history = await loadHistory();
-  const entry = (history.posts[date] ||= { topicId: draft.topic?.id, format: draft.media.type, headline: draft.post?.slides?.[0]?.title });
+  const entry = (history.posts[date] ||= { topicId: draft.topic?.id, format: draft.media.type, role: draft.slot?.role, style: draft.media.style, headline: draft.post?.slides?.[0]?.title });
   const results = [];
 
   const targets = [

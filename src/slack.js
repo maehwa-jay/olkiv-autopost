@@ -7,6 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { draftDir, readJSON, publicUrl, log } from "./common.js";
 
 const FORMAT_LABEL = { single: "카드 1장", carousel: "카드뉴스", reel: "릴스" };
+const ROLE_LABEL = { brand: "Olkiv 홍보", ai: "AI 주목" };
 const MUSIC_LABEL = { calm: "차분", warm: "따뜻", upbeat: "경쾌", tech: "테크" };
 
 export function slackEnabled() {
@@ -45,12 +46,16 @@ export function draftBlocks({ date, post, media, issueNumber, issueUrl, url }) {
   const count = m.type === "carousel" ? ` ${m.images.length}장` : "";
   const when = post.slot?.title ? `${post.slot.title} 게시` : `${date} 게시물`;
   const blocks = [
-    { type: "header", text: { type: "plain_text", text: `📝 ${when} · ${FORMAT_LABEL[m.type]}${count}` } },
+    { type: "header", text: { type: "plain_text", text: `📝 ${when} · ${m.style === "motion" ? "3D 모션 릴스" : FORMAT_LABEL[m.type]}${count}` } },
   ];
   if (post.topic?.pillar) {
     const angle = post.topic.angle ? ` · ${post.topic.angle}` : "";
     const req = post.topic.queueIssue ? " (요청 주제)" : "";
-    blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: `주제: ${post.topic.pillar}${req}${angle}` }] });
+    const role = post.slot?.role ? `*${ROLE_LABEL[post.slot.role]}* · ` : "";
+    const t = post.topic;
+    const src = t.kind === "ai" && t.sources?.length ? `\n출처: ${t.sources.map((x) => `<${x.url}|${esc(x.name)}>`).join(", ")}` : t.kind === "ai" ? "\n(웹 소식을 못 찾아 기본 설명 주제로 씀)" : "";
+    const head = t.kind === "ai" && t.research ? `소식: ${esc(t.research.title)}` : `주제: ${t.pillar}${req}${angle}`;
+    blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: `${role}${head}${src}` }] });
   }
   const img = m.type === "reel" ? m.cover : m.images[0];
   blocks.push({ type: "image", image_url: url(img), alt_text: "미리보기" });

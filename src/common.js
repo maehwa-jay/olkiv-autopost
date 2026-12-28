@@ -84,15 +84,23 @@ export function reelSlotFor(schedule, date) {
  */
 export function slotsFor(schedule, date) {
   const reel = reelSlotFor(schedule, date);
+  const roles = schedule.roles;
+  const motionDay = Boolean(reel && roles?.brand_reel && weekdayKST(date) === roles.brand_reel.weekday);
+  // 홍보 칸: 모션 릴스 날은 릴스 칸, 아니면 brand_slot_order에서 릴스 칸이 아닌 첫 칸. roles가 없으면 모든 칸이 홍보
+  const brandKey = motionDay ? reel : (roles?.brand_slot_order || []).find((k) => k !== reel && schedule.slots.some((s) => s.key === k));
   return schedule.slots.map((s) => ({
     ...s,
     id: `${date}_${s.time.replace(":", "")}`,
     date,
     reel: s.key === reel,
+    role: !roles || s.key === brandKey ? "brand" : "ai",
+    style: s.key === reel ? (motionDay ? "motion" : "reel") : "card",
     publishAt: `${date}T${s.time}:00+09:00`,
     weekday: WEEKDAY[weekdayKST(date)],
   }));
 }
+
+export const ROLE_LABEL = { brand: "Olkiv 홍보", ai: "AI 주목" };
 
 /** 초안 id → 사람이 읽는 이름: "12/28(월) 오후 12:30" */
 export function slotTitle(slot) {
@@ -115,6 +123,7 @@ export async function recentDrafts(limit = 30) {
       pillar: p.topic?.pillarKey || p.topic?.pillar,
       angle: p.topic?.angle,
       headline: p.post?.slides?.[0]?.title || p.post?.card_headline,
+      ...(p.topic?.kind === "ai" ? { aiTitle: p.topic.title, sources: (p.topic.sources || []).map((s) => s.url) } : {}),
     });
     if (out.length >= limit) break;
   }

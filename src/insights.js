@@ -17,7 +17,8 @@ const METRICS = {
   instagram: ["views", "reach", "likes", "comments", "saved", "shares", "total_interactions"],
 };
 const TOKEN = { threads: "THREADS_ACCESS_TOKEN", instagram: "INSTAGRAM_ACCESS_TOKEN" };
-const FORMAT_LABEL = { single: "카드 1장", carousel: "카드뉴스", reel: "릴스" };
+const FORMAT_LABEL = { single: "카드 1장", carousel: "카드뉴스", reel: "릴스", motion: "3D 모션 릴스" };
+const ROLE_LABEL = { brand: "홍보", ai: "AI" };
 
 function valueOf(d) {
   return d.total_value?.value ?? d.values?.at(-1)?.value ?? null;
@@ -58,7 +59,8 @@ async function collect() {
       const rec = (store.posts[id] ||= {
         slot: draft.slot?.label || "예전(하루 1회)",
         slotKey: draft.slot?.key || "legacy",
-        format: draft.media?.type || entry.format || "single",
+        format: draft.media?.style === "motion" ? "motion" : draft.media?.type || entry.format || "single",
+        role: draft.slot?.role || "brand",
         topic: draft.topic?.pillar || entry.topicId,
         headline: (draft.post?.slides?.[0]?.title || entry.headline || "").replace(/\\n/g, " "),
       });
@@ -99,7 +101,7 @@ async function report(days = 7) {
     const ig = at24(r.instagram?.snapshots);
     const th = at24(r.threads?.snapshots);
     rows.push({
-      id, slot: r.slot, slotKey: r.slotKey, format: r.format, headline: r.headline,
+      id, slot: r.slot, slotKey: r.slotKey, format: r.format, role: r.role || "brand", headline: r.headline,
       igViews: ig?.views ?? null, igReach: ig?.reach ?? null,
       igAct: ig ? ig.total_interactions ?? sum(ig, ["likes", "comments", "saved", "shares"]) : null,
       igSaved: ig?.saved ?? null,
@@ -109,7 +111,7 @@ async function report(days = 7) {
   }
   const groups = new Map();
   for (const r of rows) {
-    const k = `${r.slot} · ${FORMAT_LABEL[r.format] || r.format}`;
+    const k = `${r.slot} · ${ROLE_LABEL[r.role] || r.role} · ${FORMAT_LABEL[r.format] || r.format}`;
     (groups.get(k) || groups.set(k, []).get(k)).push(r);
   }
   const nums = (g, f) => g.map(f).filter((x) => typeof x === "number");
@@ -118,7 +120,7 @@ async function report(days = 7) {
   );
   const top = [...rows].filter((r) => r.igViews != null).sort((a, b) => b.igViews - a.igViews).slice(0, 3);
   const md = `### 📊 최근 ${days}일 인사이트 (게시 후 약 24시간 기준)
-| 칸 · 형식 | 게시물 | IG 조회 | IG 도달 | IG 반응 | Threads 조회 | Threads 반응 |
+| 칸 · 역할 · 형식 | 게시물 | IG 조회 | IG 도달 | IG 반응 | Threads 조회 | Threads 반응 |
 |---|---|---|---|---|---|---|
 ${table.join("\n") || "| (데이터 없음) | | | | | | |"}
 

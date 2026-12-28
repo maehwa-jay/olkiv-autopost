@@ -56,8 +56,9 @@ export function pickTopics({ slots, recent, queue = [], catalog, seed = 0 }) {
   for (const s of slots) {
     if (picks.has(s.id)) continue;
     const slotType = s.reel ? "reel" : s.key;
-    let pillars = Object.entries(catalog.pillars).filter(([, p]) => p.slots.includes(slotType)).map(([k]) => k);
-    if (!pillars.length) pillars = Object.keys(catalog.pillars);
+    const brandPillars = Object.entries(catalog.pillars).filter(([, p]) => p.role !== "ai");
+    let pillars = brandPillars.filter(([, p]) => p.slots.includes(slotType)).map(([k]) => k);
+    if (!pillars.length) pillars = brandPillars.map(([k]) => k);
     const fresh = pillars.filter((k) => !todayPillars.has(k));
     const pillarKey = oldest(fresh.length ? fresh : pillars, (k) => age(used, (r) => r.pillar === k || r.pillar === catalog.pillars[k].label), seed);
     const inPillar = catalog.topics.filter((t) => t.pillar === pillarKey);
@@ -77,4 +78,24 @@ export function pickTopics({ slots, recent, queue = [], catalog, seed = 0 }) {
     used.unshift({ topicId: t.id, pillar: pillarKey, angle });
   }
   return picks;
+}
+
+/**
+ * AI 칸의 기본 설명 주제 (웹 검색이 실패했거나 쓸 만한 소식이 모자랄 때).
+ * role이 ai인 pillar에서 가장 오래 안 쓴 주제·각도를 n개 고른다.
+ */
+export function pickAiFallback({ catalog, recent, n, seed = 0 }) {
+  const keys = Object.entries(catalog.pillars).filter(([, p]) => p.role === "ai").map(([k]) => k);
+  const pool = catalog.topics.filter((t) => keys.includes(t.pillar));
+  const used = [...recent];
+  const out = [];
+  for (let i = 0; i < n && pool.length; i++) {
+    const t = oldest(pool.filter((x) => !out.some((o) => o.id === x.id)), (x) => age(used, (r) => r.topicId === x.id), seed);
+    if (!t) break;
+    const angles = t.angles?.length ? t.angles : [""];
+    const angle = oldest(angles, (a) => age(used, (r) => r.topicId === t.id && r.angle === a), seed);
+    out.push({ id: t.id, kind: "ai", fallback: true, pillar: catalog.pillars[t.pillar].label, pillarKey: t.pillar, title: t.brief, brief: t.brief, angle, sources: [] });
+    used.unshift({ topicId: t.id, pillar: t.pillar, angle });
+  }
+  return out;
 }

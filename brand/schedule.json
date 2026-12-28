@@ -1,12 +1,43 @@
 {
   "_comment": "하루 게시 시간표 (한국 시간). 초안은 전날 21:00에 세 개를 한꺼번에 만들고, 승인된 초안은 각 시각에 올라갑니다 (15분 간격 확인이라 최대 15~20분 늦을 수 있음). 시간을 바꾸면 이 파일만 고치면 됩니다.",
   "slots": [
-    { "key": "morning", "label": "오전", "time": "08:00", "tone": "출근길·업무 시작 전. 짧고 가볍게, 바로 써먹을 한 가지" },
-    { "key": "afternoon", "label": "오후", "time": "12:30", "tone": "점심 쉬는 시간. 가볍게 넘겨 보며 공감하거나 새로 알게 되는 내용" },
-    { "key": "evening", "label": "저녁", "time": "19:30", "tone": "퇴근 후 여유 있게 읽는 시간. 이야기·사례·질문" }
+    {
+      "key": "morning",
+      "label": "오전",
+      "time": "08:00",
+      "tone": "출근길·업무 시작 전. 짧고 가볍게, 바로 써먹을 한 가지"
+    },
+    {
+      "key": "afternoon",
+      "label": "오후",
+      "time": "12:30",
+      "tone": "점심 쉬는 시간. 가볍게 넘겨 보며 공감하거나 새로 알게 되는 내용"
+    },
+    {
+      "key": "evening",
+      "label": "저녁",
+      "time": "19:30",
+      "tone": "퇴근 후 여유 있게 읽는 시간. 이야기·사례·질문"
+    }
   ],
   "_reel_comment": "릴스는 하루 1회. from 날짜부터 slot 칸이 릴스가 됩니다. 실험할 때 항목을 추가하세요.",
   "reel_plan": [
-    { "from": "2026-12-28", "slot": "afternoon", "note": "1주차: 오후(12:30) 릴스 반응 보기" }
-  ]
+    {
+      "from": "2026-12-28",
+      "slot": "afternoon",
+      "note": "1주차: 오후(12:30) 릴스 반응 보기"
+    }
+  ],
+  "_roles_comment": "칸 역할. 매일 한 칸은 Olkiv Labs 홍보(brand), 나머지 칸은 웹에서 찾은 AI 주목 소식(ai). 홍보 칸은 brand_slot_order에서 릴스 칸이 아닌 첫 칸. brand_reel.weekday(0=일 ... 6=토) 요일에는 릴스 칸이 Olkiv 3D 모션 릴스가 되고(그날의 홍보), 나머지 두 칸은 AI 소식입니다.",
+  "roles": {
+    "brand_slot_order": [
+      "evening",
+      "morning",
+      "afternoon"
+    ],
+    "brand_reel": {
+      "weekday": 4,
+      "note": "목요일: Olkiv Labs 3D 모션 릴스"
+    }
+  }
 }

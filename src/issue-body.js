@@ -2,6 +2,22 @@
 // 이슈 본문의 표시(<!-- ... -->) 사이 글이 최종 게시 문구가 된다. 이슈를 편집하면 수정본이 올라간다.
 
 const FORMAT_LABEL = { single: "카드 1장", carousel: "카드뉴스", reel: "릴스" };
+const ROLE_LABEL = { brand: "Olkiv 홍보", ai: "AI 주목" };
+const formatLabel = (media) => (media.style === "motion" ? "3D 모션 릴스" : FORMAT_LABEL[media.type]);
+
+function sourceSection(topic) {
+  if (topic.kind !== "ai") return "";
+  if (topic.fallback || !topic.sources?.length) return "\n> ℹ️ 웹에서 쓸 만한 소식을 찾지 못해 기본 설명 주제로 썼습니다.\n";
+  const r = topic.research;
+  return `\n**소식**: ${r.title} (${r.published || "날짜 미상"})
+<details><summary>Claude가 확인한 사실과 출처 (게시 전에 한 번 확인하세요)</summary>
+
+${r.facts.map((f) => `- ${f}`).join("\n")}
+
+${topic.sources.map((x) => `- 출처: [${x.name}](${x.url}) ${x.published}`).join("\n")}
+</details>
+`;
+}
 
 function preview(media, url) {
   if (media.type === "reel") {
@@ -32,10 +48,11 @@ export function buildIssueBody({ id, slot, topic, post, media, url }) {
   const count = media.type === "carousel" ? ` ${media.images.length}장` : "";
   const angle = topic.angle ? ` · ${topic.angle}` : "";
   const req = topic.queueIssue ? ` (요청 #${topic.queueIssue})` : "";
+  const role = slot.role ? `**${ROLE_LABEL[slot.role]}** · ` : "";
   return `## ${slot.title} 게시 예정
 
-**형식**: ${FORMAT_LABEL[media.type]}${count} · **주제**: ${topic.pillar}${req} · \`${topic.id}\`${angle}
-
+${role}**형식**: ${formatLabel(media)}${count} · **주제**: ${topic.pillar}${req} · \`${topic.id}\`${angle}
+${sourceSection(topic)}
 ${preview(media, url)}
 ${audioSection(post, media)}
 ### Threads

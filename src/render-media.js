@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
 import { ROOT } from "./common.js";
 
 const tpl = (name) => pathToFileURL(path.join(ROOT, "src/templates", name)).href;
@@ -31,6 +32,34 @@ export async function renderCards(slides, outDir) {
 }
 
 const BASE_DUR = { cover: 3.2, point: 4.0, cta: 3.8 };
+// 모션 릴스(3D) 장면별 기본 길이. motion.html의 DUR와 같게 둔다
+const MOTION_DUR = { hook: 3.4, chaos: 3.6, order: 4.0, flow: 4.6, device: 4.6, steps: 4.6, outro: 4.2 };
+
+// 3D 템플릿은 ES 모듈(three.js)을 불러오므로 file:// 대신 가짜 주소로 띄우고 요청을 파일로 돌려준다
+const ORIGIN = "http://olkiv.local";
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
+async function openMotionPage(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+  page.on("pageerror", (e) => console.error(JSON.stringify({ event: "motion.pageerror", message: e.message })));
+  await page.route(`${ORIGIN}/**`, async (route) => {
+    const u = new URL(route.request().url());
+    let file;
+    if (u.pathname.startsWith("/vendor/jsm/")) file = path.join(ROOT, "node_modules/three/examples/jsm", u.pathname.slice(12));
+    else if (u.pathname.startsWith("/vendor/")) file = path.join(ROOT, "node_modules/three/build", u.pathname.slice(8));
+    else file = path.join(ROOT, "src/templates", path.basename(u.pathname));
+    try {
+      route.fulfill({ status: 200, contentType: MIME[path.extname(file)] || "application/octet-stream", body: await readFile(file) });
+    } catch {
+      route.fulfill({ status: 404, body: "not found" });
+    }
+  });
+  await page.goto(`${ORIGIN}/motion.html`);
+  await page.waitForFunction(() => window.ready === true, null, { timeout: 30000 });
+  return page;
+}
+
+// GPU가 없는 CI에서도 WebGL이 돌도록 소프트웨어 렌더러(SwiftShader)를 쓴다. MOTION_GPU=1이면 기기 GPU 사용
+const GL_ARGS = process.env.MOTION_GPU === "1" ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const NARR_LEAD = 0.35; // 장면이 시작하고 나레이션이 나오기까지 (초)
 const NARR_TAIL = 0.6; // 나레이션이 끝나고 다음 장면까지 여유 (초)
 
@@ -50,7 +79,7 @@ function ffmpeg(args) {
  * audio: { music: "calm"|"warm"|"upbeat"|"tech"|"none", narration: boolean }
  * 나레이션이 있으면 장면 길이를 말하는 시간에 맞추고, 말하는 동안 음악을 줄인다(사이드체인 덕킹).
  */
-export async function renderReel(slides, outDir, { audio = { music: "none", narration: false }, seed = 1, fps = 30 } = {}) {
+export async function renderReel(slides, outDir, { audio = { music: "none", narration: false }, seed = 1, fps = 30, motion = false } = {}) {
   const video = "reel.mp4", cover = "reel-cover.jpg";
   const silent = path.join(outDir, "_video.mp4");
   const temp = [silent];
@@ -74,20 +103,25 @@ export async function renderReel(slides, outDir, { audio = { music: "none", narr
     }
   }
   const durations = slides.map((s, i) =>
-    Math.max(BASE_DUR[s.kind] || 3.5, voices[i] ? NARR_LEAD + voices[i].duration + NARR_TAIL : 0),
+    Math.max((motion ? MOTION_DUR[s.type] : BASE_DUR[s.kind]) || 3.5, voices[i] ? NARR_LEAD + voices[i].duration + NARR_TAIL : 0),
   );
 
   // 2) 화면: 프레임을 ffmpeg로 바로 흘려보내 무음 영상을 만든다
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(motion ? { args: GL_ARGS } : {});
   let duration, starts;
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-    await page.goto(tpl("reel.html"));
+    let page;
+    if (motion) {
+      page = await openMotionPage(browser);
+    } else {
+      page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+      await page.goto(tpl("reel.html"));
+    }
     await page.evaluate(() => document.fonts.ready);
     duration = await page.evaluate(([s, d]) => window.setup(s, d), [slides, durations]);
     starts = await page.evaluate(() => window.sceneStarts());
 
-    await page.evaluate(() => window.seek(1.2)); // 커버: 첫 장면이 다 나타난 순간
+    await page.evaluate((t) => window.seek(t), motion ? 1.6 : 1.2); // 커버: 첫 장면이 다 나타난 순간
     await page.screenshot({ path: path.join(outDir, cover), type: "jpeg", quality: 92 });
 
     const ff = spawn("ffmpeg", [

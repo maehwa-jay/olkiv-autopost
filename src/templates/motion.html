@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Olkiv Labs motion reel</title>
+<!-- 주 1회 Olkiv Labs 브랜드 릴스: three.js 3D 장면 + HTML 글자. 모든 움직임은 시간 t의 함수라 프레임마다 똑같이 다시 그릴 수 있다. -->
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js", "three/addons/": "/vendor/jsm/" } }</script>
+<style>
+  :root {
+    --bg: #0d1014; --line: #252b32; --txt: #eef2f5; --muted: #8b98a5; --mint: #72e5be;
+    --sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body { background: var(--bg); color: var(--txt); font-family: var(--sans); position: relative; }
+  #grid {
+    position: absolute; inset: -60px;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 60px 60px; opacity: .35;
+    mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 60%);
+  }
+  #glow { position: absolute; width: 1300px; height: 1300px; left: -110px; top: 40px; background: radial-gradient(circle, rgba(114,229,190,.16), transparent 62%); }
+  canvas#gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  #bars { position: absolute; top: 120px; left: 88px; right: 88px; display: flex; gap: 10px; }
+  #bars div { flex: 1; height: 6px; border-radius: 3px; background: rgba(238,242,245,.18); overflow: hidden; }
+  #bars i { display: block; height: 100%; width: 0; background: var(--mint); }
+  .brand { position: absolute; top: 170px; left: 88px; display: flex; align-items: center; gap: 18px; font-size: 32px; font-weight: 700; letter-spacing: .08em; }
+  .brand .dot { width: 24px; height: 24px; border-radius: 7px; background: var(--mint); }
+  .brand span { color: var(--mint); }
+  /* 글자: 3D 장면 아래쪽. 인스타 아래 UI(약 330px)에 가리지 않게 */
+  .txt { position: absolute; left: 88px; right: 88px; top: 1150px; height: 400px; display: flex; flex-direction: column; justify-content: flex-start; opacity: 0; }
+  .txt > * { will-change: transform, opacity; }
+  .title { font-size: 92px; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; white-space: pre-line; word-break: keep-all; }
+  .txt.hook .title { font-size: 104px; }
+  .title em { font-style: normal; color: var(--mint); }
+  .body { margin-top: 34px; font-size: 44px; line-height: 1.5; color: #b9c3cc; white-space: pre-line; word-break: keep-all; }
+  .url { margin-top: 40px; align-self: flex-start; font-size: 48px; font-weight: 800; color: var(--bg); background: var(--mint); padding: 20px 40px; border-radius: 20px; }
+  .foot { position: absolute; bottom: 330px; left: 88px; right: 88px; font-size: 34px; color: var(--muted); }
+  .foot b { color: var(--txt); }
+</style>
+</head>
+<body>
+  <div id="grid"></div>
+  <div id="glow"></div>
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="bars"></div>
+  <div class="brand"><div class="dot"></div>OLKIV <span>LABS</span></div>
+  <div id="texts"></div>
+  <div class="foot"><b>olkivlabs.io</b> · 맞춤 업무 도구 제작</div>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const W = 1080, H = 1920;
+const DUR = { hook: 3.4, chaos: 3.6, order: 4.0, flow: 4.6, device: 4.6, steps: 4.6, outro: 4.2 };
+const FONT = '"Pretendard", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif';
+const C = { mint: 0x72e5be, graphite: 0x232b33, deep: 0x161b21, coral: 0xff7a6b, white: 0xeef2f5 };
+
+// ---------- 작은 도구들 ----------
+const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const eInOut = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const eBack = (x) => { x = clamp(x); const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const eIn = (x) => Math.pow(clamp(x), 3);
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const esc = (s) => String(s || "").replace(/\\n/g, "\n").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const short = (s, n) => { s = String(s || "").replace(/\\n|\n/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+
+const mat = {
+  graphite: new THREE.MeshStandardMaterial({ color: C.graphite, roughness: .38, metalness: .25 }),
+  deep: new THREE.MeshStandardMaterial({ color: C.deep, roughness: .5, metalness: .2 }),
+  mint: new THREE.MeshStandardMaterial({ color: C.mint, emissive: 0x2c9b77, emissiveIntensity: .55, roughness: .3, metalness: .1 }),
+  coral: new THREE.MeshStandardMaterial({ color: C.coral, emissive: 0x8a2c22, emissiveIntensity: .5, roughness: .35 }),
+  wire: new THREE.MeshBasicMaterial({ color: C.mint, wireframe: true, transparent: true, opacity: .45 }),
+  tube: new THREE.MeshBasicMaterial({ color: C.mint, transparent: true, opacity: .35 }),
+  dot: new THREE.MeshBasicMaterial({ color: C.mint }),
+};
+
+/** 글자 판(라벨): 캔버스에 글자를 그려 평면에 붙인다 */
+function labelPlane(text, { w = 1.2, h = .5, size = 104, color = "#eef2f5", bg = null, weight = 800, align = "center" } = {}) {
+  const px = 360; // 1 단위 = 360px
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(w * px); cv.height = Math.round(h * px);
+  const g = cv.getContext("2d");
+  if (bg) { g.fillStyle = bg; const r = cv.height * .28; g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, r); g.fill(); }
+  let fs = size;
+  g.font = `${weight} ${fs}px ${FONT}`;
+  while (g.measureText(text).width > cv.width * .86 && fs > 30) { fs -= 4; g.font = `${weight} ${fs}px ${FONT}`; }
+  g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = align;
+  g.fillText(text, align === "left" ? cv.width * .08 : cv.width / 2, cv.height / 2 + fs * .04);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  return m;
+}
+
+/** 등장·퇴장: in(0→1, 살짝 튀어나오게), out(0→1) */
+function envelope(local, dur, { inT = .7, outT = .45, noOut = false } = {}) {
+  return { inn: eBack(local / inT), raw: clamp(local / inT), out: noOut ? 0 : eIn((local - (dur - outT)) / outT) };
+}
+
+// ---------- 무대 ----------
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, W / H, .1, 100);
+camera.position.set(0, 0, 10);
+camera.setViewOffset(W, H, 0, 270, W, H); // 3D 장면을 화면 위쪽(글자 위)에 둔다
+
+scene.add(new THREE.AmbientLight(0xffffff, .55));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, .8); rim.position.set(-4, -2, -5); scene.add(rim);
+const mintLight = new THREE.PointLight(C.mint, 25, 14); mintLight.position.set(-2.5, 1.5, 3); scene.add(mintLight);
+
+// 배경 입자: 화면 전체에 천천히 떠오르는 점
+const dust = (() => {
+  const r = rng(11), n = 420, pos = new Float32Array(n * 3), base = [];
+  for (let i = 0; i < n; i++) base.push([(r() - .5) * 12, (r() - .5) * 18, -8 + r() * 9, .2 + r() * .5]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: C.mint, size: .045, transparent: true, opacity: .55, depthWrite: false }));
+  scene.add(pts);
+  return { update(t) { base.forEach((b, i) => { pos[i * 3] = b[0] + Math.sin(t * .3 + i) * .08; pos[i * 3 + 1] = ((b[1] + t * b[3] + 9) % 18) - 9; pos[i * 3 + 2] = b[2]; }); geo.attributes.position.needsUpdate = true; } };
+})();
+
+// ---------- 장면들 ----------
+// 각 장면: { group, update(local, dur, ctx) }. ctx = { prev, next, start, t }
+
+function makeHook(s) {
+  const group = new THREE.Group(); scene.add(group);
+  const r = rng(3), cubes = [];
+  const center = new THREE.Mesh(new RoundedBoxGeometry(.95, .95, .95, 5, .16), mat.mint); group.add(center);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, rad = 1.25 + r() * .45;
+    const sz = .32 + r() * .3;
+    const m = new THREE.Mesh(new RoundedBoxGeometry(sz, sz, sz, 4, sz * .18), i % 4 === 0 ? mat.coral : mat.graphite);
+    group.add(m);
+    cubes.push({ m, a, rad, z: (r() - .5) * 1.6, spin: [r() - .5, r() - .5], delay: i * .05 });
+  }
+  return {
+    group,
+    update(local, dur, ctx) {
+      const { inn, out } = envelope(local, dur, { noOut: ctx.last });
+      center.scale.setScalar(Math.max(inn * (1 - out), .0001));
+      center.rotation.set(local * .5 + .5, local * .8, 0);
+      cubes.forEach((c, i) => {
+        const k = eBack((local - c.delay) / .8);
+        const a = c.a + local * .35;
+        c.m.position.set(Math.cos(a) * c.rad * (1 + out * 1.5), Math.sin(a) * c.rad * .95 * (1 + out * 1.5), lerp(-8, c.z, k));
+        c.m.rotation.set(local * c.spin[0] * 2 + i, local * c.spin[1] * 2, 0);
+        c.m.scale.setScalar(Math.max(clamp(k) * (1 - out), .0001));
+      });
+      group.rotation.set(Math.sin(local * .6) * .12, Math.sin(local * .4) * .2, 0);
+    },
+  };
+}
+
+/** chaos와 order가 같이 쓰는 업무 카드들 */
+function makeTiles(items) {
+  const group = new THREE.Group(); scene.add(group);
+  const r = rng(7);
+  const labels = items.slice(0, 6);
+  const tiles = [];
+  const add = (text, filler) => {
+    const tg = new THREE.Group(); group.add(tg);
+    const box = new THREE.Mesh(new RoundedBoxGeometry(1, .56, .16, 4, .07), filler ? (r() < .35 ? mat.coral : mat.deep) : mat.graphite);
+    tg.add(box);
+    const lab = text ? labelPlane(text, { w: 1.15, h: .5, size: 96 }) : null;
+    if (lab) { lab.position.z = .085; tg.add(lab); }
+    tiles.push({
+      tg, box, lab, filler,
+      chaos: { x: (r() - .5) * (filler ? 3.2 : 2.3), y: (r() - .5) * 2.8, z: -1.6 + r() * 2.2, rx: (r() - .5) * 1.6, ry: (r() - .5) * 1.8, rz: (r() - .5) * 1.4, f: .8 + r() * 1.4, p: r() * 6, w: filler ? .45 + r() * .4 : 1.25 },
+    });
+  };
+  labels.forEach((t) => add(t, false));
+  for (let i = 0; i < 7; i++) add("", true);
+  const n = labels.length;
+  const chaosPose = (tile, t) => {
+    const c = tile.chaos;
+    return {
+      x: c.x + Math.sin(t * c.f + c.p) * .16, y: c.y + Math.cos(t * c.f * .8 + c.p) * .14, z: c.z,
+      rx: c.rx + Math.sin(t * .9 + c.p) * .35, ry: c.ry + t * .45 * (c.f - 1.4), rz: c.rz + Math.sin(t * 1.3 + c.p) * .25, w: c.w,
+    };
+  };
+  const orderPose = (i) => ({ x: -.15, y: ((n - 1) / 2 - i) * .7, z: .35, rx: 0, ry: 0, rz: 0, w: 2.6 });
+  // 줄 맞춘 카드 오른쪽에 붙는 체크 표시
+  const checks = labels.map(() => {
+    const m = labelPlane("✓", { w: .42, h: .42, size: 110, color: "#0d1014", bg: "#72e5be" });
+    group.add(m); return m;
+  });
+  const apply = (tile, p, scale) => {
+    tile.tg.position.set(p.x, p.y, p.z);
+    tile.tg.rotation.set(p.rx, p.ry, p.rz);
+    tile.box.scale.set(p.w, 1, 1);
+    tile.tg.scale.setScalar(Math.max(scale, .0001));
+  };
+  return {
+    group,
+    chaos(local, dur, ctx) {
+      const keep = ctx.next === "order";
+      const { out } = envelope(local, dur, { noOut: keep || ctx.last });
+      tiles.forEach((tile, i) => apply(tile, chaosPose(tile, ctx.t), eBack((local - i * .04) / .6) * (1 - out)));
+      checks.forEach((c) => c.scale.setScalar(.0001));
+      group.rotation.set(0, Math.sin(local * .5) * .15, 0);
+    },
+    order(local, dur, ctx) {
+      const fromChaos = ctx.prev === "chaos";
+      const { out } = envelope(local, dur, { noOut: ctx.last });
+      const t0 = ctx.start; // order가 시작될 때의 흩어진 자리에서 출발
+      tiles.forEach((tile, i) => {
+        const a = chaosPose(tile, t0);
+        if (tile.filler) {
+          const k = eIn(local / .7);
+          apply(tile, { ...a, z: a.z - k * 5, x: a.x * (1 + k) }, (fromChaos ? 1 : eBack(local / .5)) * (1 - k));
+          return;
+        }
+        const b = orderPose(tiles.indexOf(tile));
+        const k = eInOut((local - .15 - tiles.indexOf(tile) * .08) / .9);
+        const p = Object.fromEntries(Object.keys(b).map((key) => [key, lerp(a[key], b[key], k)]));
+        apply(tile, p, (fromChaos ? 1 : eBack(local / .5)) * (1 - out));
+      });
+      checks.forEach((c, i) => {
+        const k = eBack((local - 1.3 - i * .28) / .45);
+        const b = orderPose(i);
+        c.position.set(b.x + 1.3 + .38, b.y, b.z + .1);
+        c.scale.setScalar(Math.max(k * (1 - out), .0001));
+      });
+      group.rotation.set(0, lerp(Math.sin(t0 * .5) * .15 * (fromChaos ? 1 : 0), -.12, eInOut(local / 1.2)), 0);
+    },
+  };
+}
+
+function makeFlow(s) {
+  const group = new THREE.Group(); scene.add(group);
+  const items = (s.items || []).slice(0, 4);
+  const output = items.length > 1 ? items.at(-1) : "결과";
+  const inputs = (items.length > 1 ? items.slice(0, -1) : items).slice(0, 3);
+  if (!inputs.length) inputs.push("입력");
+  const parts = [];
+  const xs = inputs.length === 1 ? [0] : inputs.length === 2 ? [-.95, .95] : [-1.3, 0, 1.3];
+  const inTiles = inputs.map((t, i) => {
+    const g = new THREE.Group(); group.add(g);
+    const box = new THREE.Mesh(new RoundedBoxGeometry(1.15, .5, .14, 4, .07), mat.graphite); g.add(box);
+    const lab = labelPlane(short(t, 6), { w: 1.1, h: .46, size: 86 }); lab.position.z = .075; g.add(lab);
+    g.position.set(xs[i], 1.3, 0);
+    return g;
+  });
+  const core = new THREE.Group(); group.add(core);
+  const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(.42, 0), mat.mint); core.add(inner);
+  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), mat.wire); core.add(shell);
+  const coreLab = labelPlane(short(s.label || "맞춤 도구", 7), { w: 1.3, h: .34, size: 70, color: "#72e5be", align: "left" });
+  coreLab.position.set(1.3, 0, 0); group.add(coreLab);
+  const outG = new THREE.Group(); group.add(outG);
+  const outBox = new THREE.Mesh(new RoundedBoxGeometry(2.1, .58, .16, 4, .08), mat.mint); outG.add(outBox);
+  const outLab = labelPlane(short(output, 9), { w: 2.0, h: .52, size: 92, color: "#0d1014" }); outLab.position.z = .085; outG.add(outLab);
+  outG.position.set(0, -1.28, 0);
+  const curves = xs.map((x) => new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 1.04, 0), new THREE.Vector3(x, .45, 0), new THREE.Vector3(0, .5, 0)));
+  curves.push(new THREE.LineCurve3(new THREE.Vector3(0, -.5, 0), new THREE.Vector3(0, -.98, 0)));
+  const tubes = curves.map((c) => { const m = new THREE.Mesh(new THREE.TubeGeometry(c, 32, .02, 8), mat.tube); group.add(m); return m; });
+  const dots = curves.flatMap((c, ci) => Array.from({ length: 4 }, (_, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 12), mat.dot); group.add(m); return { m, c, ci, k }; }));
+  return {
+    group,
+    update(local, dur, ctx) {
+      const { out } = envelope(local, dur, { noOut: ctx.last });
+      const fade = 1 - out;
+      inTiles.forEach((g, i) => { const k = eBack((local - i * .12) / .6); g.scale.setScalar(Math.max(k * fade, .0001)); g.rotation.y = Math.sin(local * .8 + i) * .12; });
+      const kc = eBack((local - .45) / .7);
+      core.scale.setScalar(Math.max(kc * fade * (1 + Math.sin(local * 4) * .04), .0001));
+      inner.rotation.set(local * .7, local * 1.1, 0); shell.rotation.set(-local * .3, -local * .5, 0);
+      coreLab.scale.setScalar(Math.max(eOut((local - .8) / .5) * fade, .0001));
+      const ko = eBack((local - 1.2) / .6);
+      outG.scale.setScalar(Math.max(ko * fade, .0001));
+      outG.position.y = -1.28 + Math.sin(local * 1.5) * .04;
+      const kt = clamp((local - .3) / .9);
+      tubes.forEach((m) => { m.scale.setScalar(Math.max(kt * fade, .0001)); });
+      dots.forEach(({ m, c, ci, k }) => {
+        const start = ci === curves.length - 1 ? 1.1 : .7;
+        const u = ((local - start) * .75 + k / 4) % 1;
+        const on = local > start ? 1 : 0;
+        m.position.copy(c.getPoint(Math.max(u, 0)));
+        m.scale.setScalar(Math.max(on * fade * Math.sin(Math.PI * clamp(u)), .0001));
+      });
+      group.rotation.set(Math.sin(local * .5) * .06, Math.sin(local * .45) * .22, 0);
+    },
+  };
+}
+
+function makeDevice(s) {
+  const group = new THREE.Group(); scene.add(group);
+  const phone = new THREE.Group(); group.add(phone);
+  phone.add(new THREE.Mesh(new RoundedBoxGeometry(1.72, 3.3, .16, 6, .2), mat.graphite));
+  const cv = document.createElement("canvas"); cv.width = 560; cv.height = 1080;
+  const g = cv.getContext("2d");
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 3.0), new THREE.MeshBasicMaterial({ map: tex }));
+  screen.position.z = .082; phone.add(screen);
+  const rows = (s.items || []).slice(0, 4).map((x) => short(x, 9));
+  if (!rows.length) rows.push("할 일 정리");
+  const app = short(s.label || "업무 도구", 9);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, .025, 12, 120), mat.dot); group.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, .012, 12, 120), mat.tube); group.add(ring2);
+  let lastKey = "";
+  function draw(local) {
+    const done = rows.map((_, i) => clamp((local - 1.1 - i * .45) / .3));
+    const key = done.map((d) => d.toFixed(2)).join() + Math.floor(local * 10);
+    if (key === lastKey) return; lastKey = key;
+    g.fillStyle = "#11161b"; g.fillRect(0, 0, 560, 1080);
+    g.fillStyle = "#8b98a5"; g.font = `600 26px ${FONT}`; g.textBaseline = "middle"; g.fillText("9:41", 40, 46);
+    g.fillStyle = "#72e5be"; g.beginPath(); g.roundRect(40, 110, 54, 54, 14); g.fill();
+    g.fillStyle = "#eef2f5"; g.font = `800 44px ${FONT}`; g.fillText(app, 112, 138);
+    g.fillStyle = "#8b98a5"; g.font = `600 26px ${FONT}`; g.fillText("오늘 할 일", 40, 230);
+    rows.forEach((row, i) => {
+      const y = 270 + i * 150, d = done[i];
+      const appear = eOut((local - .5 - i * .15) / .4);
+      g.globalAlpha = appear;
+      g.fillStyle = d > .5 ? "#173b31" : "#1b2229"; g.beginPath(); g.roundRect(32, y + (1 - appear) * 30, 496, 124, 26); g.fill();
+      g.strokeStyle = d > .5 ? "#72e5be" : "#2a3037"; g.lineWidth = 3; g.stroke();
+      g.fillStyle = "#eef2f5"; g.font = `700 38px ${FONT}`; g.fillText(row, 64, y + 62 + (1 - appear) * 30);
+      // 체크 동그라미
+      const cx = 470, cy = y + 62 + (1 - appear) * 30;
+      g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2);
+      g.fillStyle = d > 0 ? `rgba(114,229,190,${d})` : "transparent"; g.fill();
+      g.strokeStyle = "#72e5be"; g.lineWidth = 4; g.stroke();
+      if (d > 0) { g.strokeStyle = "#0d1014"; g.lineWidth = 6; g.beginPath(); g.moveTo(cx - 11, cy); g.lineTo(cx - 3, cy + 9); g.lineTo(cx + 12, cy - 9); g.stroke(); }
+      g.globalAlpha = 1;
+    });
+    const all = done.every((d) => d >= 1);
+    if (all) {
+      const k = eOut((local - 1.1 - rows.length * .45) / .4);
+      g.globalAlpha = k;
+      g.fillStyle = "#72e5be"; g.beginPath(); g.roundRect(32, 900, 496, 110, 28); g.fill();
+      g.fillStyle = "#0d1014"; g.font = `800 40px ${FONT}`; g.textAlign = "center"; g.fillText("모두 끝났어요", 280, 956); g.textAlign = "left";
+      g.globalAlpha = 1;
+    }
+    tex.needsUpdate = true;
+  }
+  return {
+    group,
+    update(local, dur, ctx) {
+      const { inn, out } = envelope(local, dur, { noOut: ctx.last, inT: .9 });
+      draw(local);
+      const fade = 1 - out;
+      phone.position.set(0, lerp(-3, 0, eOut(local / .9)) + Math.sin(local * 1.4) * .05, 0);
+      phone.rotation.set(lerp(.5, .1, eOut(local / 1.2)), lerp(-1.1, -.22, eOut(local / 1.4)) + Math.sin(local * .7) * .05, lerp(.2, .04, eOut(local / 1.2)));
+      phone.scale.setScalar(Math.max(Math.min(inn, 1.05) * fade, .0001) * .8);
+      ring.rotation.set(1.2 + Math.sin(local * .5) * .1, local * .4, 0); ring2.rotation.set(1.35, -local * .3, .3);
+      ring.scale.setScalar(Math.max(eOut((local - .3) / .8) * fade, .0001)); ring2.scale.copy(ring.scale);
+    },
+  };
+}
+
+function makeSteps(s) {
+  const group = new THREE.Group(); scene.add(group);
+  const items = (s.items || []).slice(0, 4);
+  if (!items.length) items.push("1단계", "2단계", "3단계");
+  const n = items.length, gap = .64, base = -((n - 1) * gap) / 2 - .1;
+  const blocks = items.map((t, i) => {
+    const g = new THREE.Group(); group.add(g);
+    const last = i === n - 1;
+    const box = new THREE.Mesh(new RoundedBoxGeometry(2.7 - i * .18, .62, 1.1, 5, .1), last ? mat.mint : i % 2 ? mat.graphite : mat.deep);
+    g.add(box);
+    const lab = labelPlane(`${i + 1}  ${short(t, 9)}`, { w: 2.5 - i * .18, h: .52, size: 86, color: last ? "#0d1014" : "#eef2f5", align: "left" });
+    lab.position.z = .56; g.add(lab);
+    return { g, y: base + i * gap, i };
+  });
+  return {
+    group,
+    update(local, dur, ctx) {
+      const { out } = envelope(local, dur, { noOut: ctx.last });
+      blocks.forEach(({ g, y, i }) => {
+        const t0 = .25 + i * .55;
+        const k = clamp((local - t0) / .55);
+        // 위에서 떨어져 살짝 튕기며 쌓인다
+        const drop = k < 1 ? lerp(y + 3.4, y, eIn(k) * 1) : y + Math.abs(Math.sin((local - t0 - .55) * 9)) * Math.exp(-(local - t0 - .55) * 6) * .18;
+        g.position.set(0, drop, 0);
+        g.scale.setScalar(Math.max((local > t0 ? 1 : 0) * (1 - out), .0001));
+      });
+      group.rotation.set(.32, Math.sin(local * .5) * .35 - .25, 0);
+    },
+  };
+}
+
+function makeOutro(s) {
+  const group = new THREE.Group(); scene.add(group);
+  const mark = new THREE.Mesh(new RoundedBoxGeometry(1.05, 1.05, 1.05, 6, .26), mat.mint); group.add(mark);
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.45, .03, 12, 140), mat.dot); group.add(ringA);
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.75, .015, 12, 140), mat.tube); group.add(ringB);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(.12, 20, 20), mat.dot); group.add(moon);
+  const r = rng(21), n = 160, pos = new Float32Array(n * 3), from = [];
+  for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, b = (r() - .5) * Math.PI, d = 3 + r() * 4; from.push([Math.cos(a) * Math.cos(b) * d, Math.sin(b) * d, Math.sin(a) * Math.cos(b) * d, .3 + r() * .6]); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: C.mint, size: .06, transparent: true, opacity: .9, depthWrite: false }));
+  group.add(pts);
+  return {
+    group,
+    update(local, dur) {
+      const k = eBack(local / .9);
+      mark.scale.setScalar(Math.max(k, .0001));
+      mark.rotation.set(.5 + local * .35, .6 + local * .7, 0);
+      ringA.rotation.set(1.15, 0, local * .5); ringB.rotation.set(1.3, .2, -local * .3);
+      ringA.scale.setScalar(Math.max(eOut((local - .2) / .7), .0001)); ringB.scale.setScalar(Math.max(eOut((local - .35) / .7), .0001));
+      const ma = local * 1.6;
+      moon.position.set(Math.cos(ma) * 1.45, Math.sin(ma) * 1.45 * Math.cos(1.15), Math.sin(ma) * 1.45 * Math.sin(1.15));
+      moon.scale.setScalar(Math.max(eOut((local - .4) / .5), .0001));
+      from.forEach((f, i) => {
+        const p = clamp(local * f[3] * .9);
+        const e = eOut(p), rad = lerp(1, .0, e);
+        const sw = local * .8 + i;
+        pos[i * 3] = f[0] * rad + Math.cos(sw) * .9 * e; pos[i * 3 + 1] = f[1] * rad + Math.sin(sw) * .9 * e * .35; pos[i * 3 + 2] = f[2] * rad + Math.sin(sw) * .9 * e;
+      });
+      geo.attributes.position.needsUpdate = true;
+      group.rotation.set(Math.sin(local * .4) * .08, Math.sin(local * .3) * .15, 0);
+    },
+  };
+}
+
+// ---------- 글자 ----------
+function makeText(s) {
+  const el = document.createElement("div");
+  el.className = `txt ${s.type}`;
+  const title = esc(s.title).replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  el.innerHTML = `<h1 class="title">${title}</h1>` + (s.body ? `<p class="body">${esc(s.body)}</p>` : "") + (s.type === "outro" ? `<div class="url">olkivlabs.io</div>` : "");
+  document.getElementById("texts").appendChild(el);
+  const t = el.querySelector(".title");
+  el.style.opacity = 1;
+  let size = parseFloat(getComputedStyle(t).fontSize);
+  while ((t.scrollWidth > t.clientWidth + 1 || el.scrollHeight > 400) && size > 60) { size -= 4; t.style.fontSize = size + "px"; }
+  const b = el.querySelector(".body");
+  let bs = b ? parseFloat(getComputedStyle(b).fontSize) : 0;
+  while (b && el.scrollHeight > 400 && bs > 32) { bs -= 2; b.style.fontSize = bs + "px"; }
+  el.style.opacity = 0;
+  return { el, parts: [...el.children] };
+}
+
+// ---------- 진행 ----------
+let list = [];
+
+window.setup = async (scenes, durations = []) => {
+  await document.fonts.ready;
+  const types = scenes.map((s) => s.type);
+  const tileItems = scenes.find((s) => s.type === "chaos" || s.type === "order")?.items || [];
+  const tiles = types.some((t) => t === "chaos" || t === "order") ? makeTiles(tileItems.length ? tileItems : ["엑셀", "카톡", "메모"]) : null;
+  const bars = document.getElementById("bars");
+  let t = 0;
+  list = scenes.map((s, i) => {
+    let vis;
+    if (s.type === "chaos") vis = { group: tiles.group, update: (l, d, c) => tiles.chaos(l, d, c) };
+    else if (s.type === "order") vis = { group: tiles.group, update: (l, d, c) => tiles.order(l, d, c) };
+    else vis = ({ hook: makeHook, flow: makeFlow, device: makeDevice, steps: makeSteps, outro: makeOutro }[s.type] || makeHook)(s);
+    const item = { s, vis, text: makeText(s), start: t, dur: durations[i] || DUR[s.type] || 4, prev: types[i - 1], next: types[i + 1], last: i === scenes.length - 1 };
+    t += item.dur;
+    bars.insertAdjacentHTML("beforeend", "<div><i></i></div>");
+    return item;
+  });
+  // 렌더러 준비(셰이더 컴파일)를 미리 해 둔다
+  window.seek(0);
+  return t;
+};
+
+window.sceneStarts = () => list.map((x) => x.start);
+
+window.seek = (t) => {
+  document.getElementById("glow").style.transform = `translate(${Math.sin(t / 3) * 50}px, ${Math.cos(t / 4) * 40}px)`;
+  document.getElementById("grid").style.transform = `translateY(${(t * 12) % 60}px)`;
+  dust.update(t);
+  const barEls = document.querySelectorAll("#bars i");
+  const active = new Set();
+  list.forEach((x, i) => {
+    const local = t - x.start;
+    barEls[i].style.width = `${clamp(local / x.dur) * 100}%`;
+    const on = local >= 0 && local < x.dur;
+    if (on) {
+      active.add(x.vis.group);
+      x.vis.update(local, x.dur, { prev: x.prev, next: x.next, last: x.last, start: x.start, t });
+      const out = x.last ? 1 : 1 - eOut((local - (x.dur - .35)) / .35);
+      x.text.el.style.opacity = out;
+      x.text.parts.forEach((p, k) => { const e = eOut((local - .2 - k * .15) / .6); p.style.opacity = e; p.style.transform = `translateY(${(1 - e) * 46}px)`; });
+    } else {
+      x.text.el.style.opacity = 0;
+    }
+  });
+  list.forEach((x) => { x.vis.group.visible = active.has(x.vis.group); });
+  const outro = list.find((x) => x.s.type === "outro");
+  document.querySelector(".foot").style.opacity = outro ? 1 - eOut((t - outro.start) / .5) : 1;
+  // 카메라: 아주 천천히 숨 쉬듯 움직인다
+  camera.position.set(Math.sin(t * .25) * .25, Math.cos(t * .2) * .12, 10 + Math.sin(t * .3) * .2);
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+};
+
+window.ready = true;
+</script>
+</body>
+</html>
