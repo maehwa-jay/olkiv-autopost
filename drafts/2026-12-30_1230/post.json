@@ -1,0 +1,178 @@
+{
+  "id": "2026-12-30_1230",
+  "date": "2026-12-30",
+  "slot": {
+    "key": "afternoon",
+    "label": "오후",
+    "time": "12:30",
+    "publishAt": "2026-12-30T12:30:00+09:00",
+    "title": "12/30(수) 오후 12:30",
+    "reel": true,
+    "role": "ai",
+    "style": "reel"
+  },
+  "topic": {
+    "id": "ai-2026-12-30_1230",
+    "kind": "ai",
+    "pillar": "AI 주목",
+    "pillarKey": "ai-news",
+    "title": "구글 '제미나이 에이전트' 한국 출시, 메일·일정 챙기는 AI 비서를 무료로 쓴다",
+    "brief": "구글이 메일·일정 정리와 웹 작업을 대신해 주는 개인용 '제미나이 에이전트'를 한국·미국·캐나다·호주에 먼저 내놓았습니다. 만 18세 이상 개인 구글 계정이면 무료로 쓸 수 있습니다. 다만 사용량 제한이 있고, 결제와 업체 전화 기능은 한국에서 지원되지 않습니다.",
+    "angle": "사장님의 아침 메일·일정 정리, 무료 AI 비서에게 맡겨 보기: 한국에서 되는 것과 안 되는 것",
+    "research": {
+      "title": "구글 '제미나이 에이전트' 한국 출시, 메일·일정 챙기는 AI 비서를 무료로 쓴다",
+      "category": "tool",
+      "published": "2026-12-14",
+      "summary": "구글이 메일·일정 정리와 웹 작업을 대신해 주는 개인용 '제미나이 에이전트'를 한국·미국·캐나다·호주에 먼저 내놓았습니다. 만 18세 이상 개인 구글 계정이면 무료로 쓸 수 있습니다. 다만 사용량 제한이 있고, 결제와 업체 전화 기능은 한국에서 지원되지 않습니다.",
+      "facts": [
+        "구글이 현지시간 2026년 12월 14일 발표했으며, 한국은 미국·캐나다·호주와 함께 1차 출시국 4곳에 포함됐다.",
+        "만 18세 이상 개인 구글 계정 사용자에게 무료로 제공된다. 사용량 제한이 있지만 구체적인 한도는 공개되지 않았다.",
+        "안드로이드, iOS, 웹, 맥OS, 윈도에서 쓸 수 있고, 매일 아침 할 일·일정 충돌·주요 메일을 요약해 알려준다.",
+        "메시지 전송이나 결제 같은 중요한 작업은 사용자가 승인해야 실행된다.",
+        "구글페이 결제는 미국에서만, 업체에 전화해 주는 기능은 미국·캐나다·호주·뉴질랜드에서만 지원된다."
+      ],
+      "why_it_matters": "지메일과 구글 캘린더를 쓰는 1인 사업자라면 추가 비용 없이 메일 확인, 일정 정리, 가격 비교를 맡겨 볼 수 있습니다. 한국에서 안 되는 기능이 있으니 미리 알고 쓰는 편이 좋습니다.",
+      "angle": "사장님의 아침 메일·일정 정리, 무료 AI 비서에게 맡겨 보기: 한국에서 되는 것과 안 되는 것",
+      "sources": [
+        {
+          "name": "디지털투데이",
+          "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722545",
+          "published": "2026-12-15"
+        },
+        {
+          "name": "AI타임스",
+          "url": "https://www.aitimes.com/news/articleView.html?idxno=218445",
+          "published": "2026-12-15"
+        },
+        {
+          "name": "구글 공식 블로그",
+          "url": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/",
+          "published": ""
+        }
+      ]
+    },
+    "sources": [
+      {
+        "name": "디지털투데이",
+        "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722545",
+        "published": "2026-12-15"
+      },
+      {
+        "name": "AI타임스",
+        "url": "https://www.aitimes.com/news/articleView.html?idxno=218445",
+        "published": "2026-12-15"
+      },
+      {
+        "name": "구글 공식 블로그",
+        "url": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/",
+        "published": ""
+      }
+    ]
+  },
+  "post": {
+    "format": "reel",
+    "slides": [
+      {
+        "kind": "cover",
+        "tag": "AI 주목",
+        "title": "아침 메일 정리\n대신 해 준다면",
+        "body": "구글 '제미나이 에이전트' 한국 출시",
+        "narration": "아침마다 메일이랑 일정부터 확인하느라 바쁘시죠?"
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "매일 아침\n요약해 줘요",
+        "body": "할 일, 겹친 일정, 주요 메일을 한 번에",
+        "narration": "오늘 챙길 것들을 아침에 먼저 정리해서 알려 줍니다."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "개인 계정이면\n무료",
+        "body": "만 18세 이상. 사용량 제한은 있어요",
+        "narration": "휴대폰과 PC에서 모두 쓸 수 있고, 한도는 아직 공개되지 않았어요."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "한국에선\n아직 안 돼요",
+        "body": "구글페이 결제, 업체에 대신 전화하기",
+        "narration": "이 두 가지는 한국에서 지원되지 않으니 알고 시작하세요."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "중요한 일은\n내가 승인",
+        "body": "메시지 전송은 내가 확인해야 실행돼요",
+        "narration": "마음대로 보내 버릴까 하는 걱정은 조금 덜 수 있겠죠."
+      },
+      {
+        "kind": "cta",
+        "tag": "",
+        "title": "내 일에는\n어떻게 쓸까?",
+        "body": "궁금한 점은 DM으로 편하게 물어보세요",
+        "narration": "우리 일에 맞게 쓰는 법이 궁금하면 편하게 DM 주세요."
+      }
+    ],
+    "threads_text": "출근하자마자 메일함부터 열고, 캘린더에서 겹친 약속을 찾고 계신가요?\n\n구글이 12월 14일(현지시간) 메일·일정 정리와 웹 작업을 대신해 주는 AI 비서 '제미나이 에이전트'를 발표했습니다. 한국도 1차 출시국 4곳에 들어갔어요.\n\n✅ 되는 것\n· 매일 아침 할 일, 일정 충돌, 주요 메일 요약\n· 만 18세 이상 개인 구글 계정이면 무료\n\n❌ 한국에서 안 되는 것\n· 구글페이 결제\n· 업체에 대신 전화하기\n\n사용량 제한이 있는데 구체적인 한도는 공개되지 않았습니다. 메시지 전송 같은 중요한 작업은 내가 승인해야 실행돼요.\n\n여러분이라면 아침 일 중 뭐부터 맡겨 보고 싶으세요?\n\n출처: 디지털투데이, AI타임스, 구글 공식 블로그\nhttps://www.digitaltoday.co.kr/news/articleView.html?idxno=722545",
+    "instagram_caption": "아침 메일 정리를 무료로 맡길 수 있는데, 한국에서 안 되는 기능이 두 가지 있습니다.\n\n구글이 12월 14일(현지시간) 개인용 AI 비서 '제미나이 에이전트'를 발표했습니다. 메일·일정 정리와 웹 작업을 대신해 주는 도구이고, 한국은 1차 출시국 4곳에 포함됐어요.\n\n📌 나에게 달라지는 점\n· 매일 아침 할 일, 일정 충돌, 주요 메일을 요약해서 받아 봅니다.\n· 지메일과 구글 캘린더를 쓰는 1인 사업자라면 추가 비용 없이 써 볼 수 있어요.\n\n📌 쓰기 전에 알아 둘 점\n· 만 18세 이상 개인 구글 계정이 필요합니다.\n· 사용량 제한이 있고, 구체적인 한도는 공개되지 않았습니다.\n· 구글페이 결제와 업체에 대신 전화하는 기능은 한국에서 지원되지 않습니다.\n· 메시지 전송 같은 중요한 작업은 내가 승인해야 실행됩니다.\n\n안드로이드, iOS, 웹, 맥OS, 윈도에서 쓸 수 있어요. 나중에 써 볼 분은 저장해 두세요.\n\n우리 일에 맞게 쓰는 법이 궁금하면 DM 주세요.\n\n출처: 디지털투데이, AI타임스, 구글 공식 블로그",
+    "hashtags": [
+      "#AI주목",
+      "#제미나이",
+      "#제미나이에이전트",
+      "#구글AI",
+      "#AI비서",
+      "#무료AI",
+      "#지메일",
+      "#구글캘린더",
+      "#일정관리",
+      "#1인사업자",
+      "#소상공인",
+      "#업무자동화"
+    ],
+    "audio": {
+      "music": "upbeat",
+      "narration": true,
+      "reason": "점심시간에 가볍게 보는 새 도구 소식이라 경쾌한 음악이 어울립니다. 되는 것과 안 되는 것을 구분해 설명해야 해서 짧은 화면 글을 나레이션으로 보완합니다."
+    },
+    "sources": [
+      {
+        "name": "디지털투데이",
+        "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722545",
+        "published": "2026-12-15"
+      },
+      {
+        "name": "AI타임스",
+        "url": "https://www.aitimes.com/news/articleView.html?idxno=218445",
+        "published": "2026-12-15"
+      },
+      {
+        "name": "구글 공식 블로그",
+        "url": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/",
+        "published": ""
+      }
+    ]
+  },
+  "media": {
+    "type": "reel",
+    "video": "reel.mp4",
+    "cover": "reel-cover.jpg",
+    "duration": 29.2,
+    "audio": {
+      "music": {
+        "mood": "upbeat",
+        "source": "generated"
+      },
+      "narration": {
+        "engine": "google",
+        "voice": "ko-KR-Neural2-A"
+      }
+    }
+  },
+  "meta": {
+    "model": "claude-opus-5-6",
+    "input_tokens": 4761,
+    "output_tokens": 1798
+  }
+}
