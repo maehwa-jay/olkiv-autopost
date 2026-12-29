@@ -1,0 +1,169 @@
+{
+  "id": "2026-12-31_1930",
+  "date": "2026-12-31",
+  "slot": {
+    "key": "evening",
+    "label": "저녁",
+    "time": "19:30",
+    "publishAt": "2026-12-31T19:30:00+09:00",
+    "title": "12/31(목) 저녁 19:30",
+    "reel": false,
+    "role": "ai",
+    "style": "card"
+  },
+  "topic": {
+    "id": "ai-2026-12-31_1930",
+    "kind": "ai",
+    "pillar": "AI 주목",
+    "pillarKey": "ai-news",
+    "title": "말로 부탁하면 표와 수식까지, '클로드 시트' 무료 요금제로 확대",
+    "brief": "앤트로픽이 12월 17일 '클로드 시트(Claude Sheets)'를 정식 출시하고 무료를 포함한 모든 요금제에 순차 적용한다고 밝혔습니다. 채팅창에 관리표나 예산표를 부탁하면 탭과 수식이 들어간 스프레드시트를 만들어 주고, 이후에도 함께 고칠 수 있습니다.",
+    "angle": "'이번 달 매출표 만들어 줘' 한 줄로 시작하기: 가게에서 바로 쓸 요청 문장 예시 3개와 확인할 점",
+    "research": {
+      "title": "말로 부탁하면 표와 수식까지, '클로드 시트' 무료 요금제로 확대",
+      "category": "tool",
+      "published": "2026-12-17",
+      "summary": "앤트로픽이 12월 17일 '클로드 시트(Claude Sheets)'를 정식 출시하고 무료를 포함한 모든 요금제에 순차 적용한다고 밝혔습니다. 채팅창에 관리표나 예산표를 부탁하면 탭과 수식이 들어간 스프레드시트를 만들어 주고, 이후에도 함께 고칠 수 있습니다.",
+      "facts": [
+        "앤트로픽 공식 변경 기록에 따르면 2026년 12월 17일 베타를 마치고 정식 출시됐으며, 무료(Free)를 포함한 모든 요금제에 순차 적용 중이다",
+        "채팅에서 관리표·예산·모델을 요청하면 탭과 수식이 있는 스프레드시트를 만들고, 사용자·팀·클로드가 함께 계속 편집할 수 있다",
+        "슬라이더로 상황별 결과를 시험하고, 숫자를 원래 수식까지 거슬러 확인할 수 있으며, 말로 설명하면 차트를 넣어 준다",
+        "Data Studios 보도에 따르면 CSV·엑셀·구글 시트 파일을 불러오고 .xlsx와 CSV로 내보낼 수 있지만, 매크로와 PDF 내보내기는 지원하지 않으며 무료 이용자는 사용 한도가 더 적다",
+        "한국은 앤트로픽의 서비스 지원 국가 목록에 있다. 다만 순차 적용이라 한국 무료 계정에 이미 열렸는지는 확인하지 못했다"
+      ],
+      "why_it_matters": "엑셀 수식이 어려운 사장님이나 실무자도 매출표·재고표·예산표 초안을 말로 만들어 볼 수 있습니다. 숫자와 수식은 직접 확인하고, 고객 개인정보는 넣지 않는 편이 안전합니다.",
+      "angle": "'이번 달 매출표 만들어 줘' 한 줄로 시작하기: 가게에서 바로 쓸 요청 문장 예시 3개와 확인할 점",
+      "sources": [
+        {
+          "name": "Anthropic(Claude 공식 변경 기록)",
+          "url": "https://claude.com/changelog/claude-sheets-is-generally-available",
+          "published": "2026-12-17"
+        },
+        {
+          "name": "Data Studios",
+          "url": "https://www.datastudios.org/post/claude-sheets-generally-available-free-plan-1-million-cells-finance",
+          "published": ""
+        },
+        {
+          "name": "Anthropic(지원 국가 목록)",
+          "url": "https://www.anthropic.com/supported-countries",
+          "published": ""
+        }
+      ]
+    },
+    "sources": [
+      {
+        "name": "Anthropic(Claude 공식 변경 기록)",
+        "url": "https://claude.com/changelog/claude-sheets-is-generally-available",
+        "published": "2026-12-17"
+      },
+      {
+        "name": "Data Studios",
+        "url": "https://www.datastudios.org/post/claude-sheets-generally-available-free-plan-1-million-cells-finance",
+        "published": ""
+      },
+      {
+        "name": "Anthropic(지원 국가 목록)",
+        "url": "https://www.anthropic.com/supported-countries",
+        "published": ""
+      }
+    ]
+  },
+  "post": {
+    "format": "carousel",
+    "slides": [
+      {
+        "kind": "cover",
+        "tag": "AI 주목",
+        "title": "엑셀 수식 몰라도\n말로 만드는\n매출표",
+        "body": "클로드 시트, 무료 요금제까지 순차 적용 중"
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "부탁하면\n표가 나옵니다",
+        "body": "채팅창에 관리표나 예산표를 요청하면 탭과 수식이 든 스프레드시트를 만들어 줍니다. 이후에도 함께 고칠 수 있습니다."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "요청 예시 ①\n매출표",
+        "body": "\"1월 매출표 만들어 줘. 날짜별로 카드·현금·배달을 나누고 주간 합계도 넣어 줘.\""
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "요청 예시 ②\n재고표",
+        "body": "\"재고표 만들어 줘. 품목, 입고, 출고, 남은 수량을 넣고 5개 이하면 '주문'이라고 표시해 줘.\""
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "요청 예시 ③\n예산표",
+        "body": "\"월 예산표 만들어 줘. 월세, 재료비, 인건비를 넣고 매출이 10% 줄면 얼마 남는지도 보여 줘.\""
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "쓰기 전에\n확인할 점",
+        "body": "합계와 수식은 직접 검산하고, 고객 개인정보는 넣지 마세요. 매크로와 PDF 내보내기는 지원하지 않습니다."
+      },
+      {
+        "kind": "cta",
+        "tag": "",
+        "title": "새해 첫 표,\n무엇부터\n만들까요?",
+        "body": "우리 일에 맞게 쓰는 법이 궁금하면 DM 주세요."
+      }
+    ],
+    "threads_text": "연말 매출 정리하려고 엑셀을 열었다가 수식에서 멈춘 적 있으신가요?\n\n앤트로픽이 12월 17일 '클로드 시트'를 정식 출시했습니다. 채팅으로 부탁하면 탭과 수식이 든 표를 만들어 주는 기능입니다.\n\n📋 이렇게 말해 보세요\n\"1월 매출표 만들어 줘. 카드·현금·배달을 나누고 주간 합계도 넣어 줘.\"\n\n무료 포함 모든 요금제에 순차 적용 중이라, 아직 안 보일 수도 있습니다. 합계는 직접 검산하고 고객 개인정보는 넣지 마세요.\n\n새해에 가장 먼저 만들고 싶은 표는 무엇인가요? 우리 일에 맞게 쓰는 법이 궁금하면 DM 주세요.\n\n#클로드시트\n\n출처: Anthropic(Claude 공식 변경 기록), Data Studios, Anthropic(지원 국가 목록)\nhttps://claude.com/changelog/claude-sheets-is-generally-available",
+    "instagram_caption": "한 해 매출을 정리하려고 엑셀을 열었다가 수식에서 멈춘 적 있으신가요?\n\n앤트로픽이 12월 17일 '클로드 시트(Claude Sheets)'를 정식 출시했습니다. AI 채팅창에 말로 부탁하면 탭과 수식이 든 스프레드시트(엑셀 같은 표)를 만들어 주는 기능입니다.\n\n📋 그래서 뭐가 달라지나요?\n· 수식을 몰라도 매출표·재고표·예산표 초안을 말로 만들어 볼 수 있습니다.\n· 쓰던 엑셀·CSV·구글 시트 파일을 불러오고, 엑셀 파일로 내보낼 수 있다고 합니다.\n\n🔎 알아 두실 점\n· 무료를 포함한 모든 요금제에 순차 적용 중입니다. 한국 무료 계정에 이미 열렸는지는 확인하지 못했습니다.\n· 무료 이용자는 사용 한도가 더 적습니다.\n· 합계와 수식은 직접 확인하고, 고객 개인정보는 넣지 않는 편이 안전합니다.\n\n카드 속 예시 문장은 항목만 우리 가게에 맞게 바꿔 써 보세요. 새해에 가장 먼저 만들고 싶은 표는 무엇인가요? 댓글로 알려 주세요.\n\n우리 일에 맞게 쓰는 법이 궁금하면 DM 주세요.\n\n출처: Anthropic(Claude 공식 변경 기록), Data Studios, Anthropic(지원 국가 목록)",
+    "hashtags": [
+      "#AI주목",
+      "#클로드시트",
+      "#클로드",
+      "#AI활용",
+      "#엑셀",
+      "#매출관리",
+      "#재고관리",
+      "#예산표",
+      "#소상공인",
+      "#자영업자",
+      "#중소기업",
+      "#업무자동화"
+    ],
+    "sources": [
+      {
+        "name": "Anthropic(Claude 공식 변경 기록)",
+        "url": "https://claude.com/changelog/claude-sheets-is-generally-available",
+        "published": "2026-12-17"
+      },
+      {
+        "name": "Data Studios",
+        "url": "https://www.datastudios.org/post/claude-sheets-generally-available-free-plan-1-million-cells-finance",
+        "published": ""
+      },
+      {
+        "name": "Anthropic(지원 국가 목록)",
+        "url": "https://www.anthropic.com/supported-countries",
+        "published": ""
+      }
+    ]
+  },
+  "media": {
+    "type": "carousel",
+    "images": [
+      "card-1.jpg",
+      "card-2.jpg",
+      "card-3.jpg",
+      "card-4.jpg",
+      "card-5.jpg",
+      "card-6.jpg",
+      "card-7.jpg"
+    ]
+  },
+  "meta": {
+    "model": "claude-opus-5-6",
+    "input_tokens": 4268,
+    "output_tokens": 1692
+  }
+}
