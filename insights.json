@@ -68,6 +68,42 @@
         "snapshots": [],
         "error": "GET /v27.0/18146161819725395/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
       }
+    },
+    "2026-12-29_0800": {
+      "slot": "오전",
+      "slotKey": "morning",
+      "format": "carousel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "앱 설치 없이\n전화·카톡으로\n쓰는 무료 AI",
+      "threads": {
+        "publishedAt": "2026-12-29T00:29:09.175Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18109752095013195/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-29T00:30:20.961Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18092443454650948/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
+    },
+    "2026-12-29_1230": {
+      "slot": "오후",
+      "slotKey": "afternoon",
+      "format": "reel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "2027 가게 지원\n챙길 것 3가지",
+      "threads": {
+        "publishedAt": "2026-12-29T04:01:53.442Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18207501898389204/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-29T04:02:36.192Z",
+        "snapshots": [],
+        "error": "GET /v27.0/17960870049301743/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
     }
   }
 }
