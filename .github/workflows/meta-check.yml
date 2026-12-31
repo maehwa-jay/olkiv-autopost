@@ -35,7 +35,7 @@ jobs:
           INSTAGRAM_API_VERSION: ${{ vars.INSTAGRAM_API_VERSION }}
         run: node src/check-meta.js
       - name: Slack 미리보기 다시 보내기
-        if: inputs.slack_preview_issue != ''
+        if: always() && inputs.slack_preview_issue != ''  # 연결 확인이 실패해도 미리보기는 보낸다
         env:
           GH_TOKEN: ${{ github.token }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
