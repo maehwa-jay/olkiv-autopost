@@ -9,145 +9,89 @@
     "title": "12/31(목) 밤 23:30",
     "reel": true,
     "role": "brand",
-    "style": "motion"
+    "style": "greeting"
   },
   "topic": {
     "id": "newyear-2027",
     "pillar": "새해 인사",
     "pillarKey": "greeting",
     "title": "2027년 새해 인사",
-    "angle": "올 한 해 수고에 감사하고 새해 복을 전하는 인사"
+    "angle": "잠 못 들 때 세던 양들이 복을 들고 오는 이야기"
   },
   "post": {
     "format": "reel",
-    "style": "motion",
     "slides": [
       {
-        "type": "year",
         "kind": "cover",
-        "title": "올 한 해,\n*수고* 많으셨습니다",
-        "body": "가게에서, 사무실에서, 현장에서",
-        "items": [],
-        "narration": "올 한 해, 정말 수고 많으셨습니다."
-      },
-      {
-        "type": "off",
-        "kind": "point",
-        "title": "남은 일은\n잠시 *꺼 두세요*",
-        "body": "견적도 정산도, 새해에 다시 켜면 됩니다",
-        "items": [
-          "견적서",
-          "정산",
-          "재고표",
-          "예약 문의"
-        ],
-        "narration": "남은 일은 잠시 꺼 두고, 오늘 밤은 푹 쉬세요."
-      },
-      {
-        "type": "count",
-        "kind": "point",
-        "title": "2027년까지",
+        "tag": "",
+        "title": "양 한 마리, 양 두 마리, 양 세 마리…",
         "body": "",
-        "items": [],
-        "narration": ""
+        "narration": "양 한 마리. 양 두 마리. 양 세 마리."
       },
       {
-        "type": "newyear",
         "kind": "point",
-        "title": "새해 복\n*많이 받으세요*",
-        "body": "바라는 일이 술술 풀리는 한 해가 되길 바랍니다",
-        "items": [],
-        "narration": "새해 복 많이 받으세요!"
+        "tag": "",
+        "title": "올해, 잠 못 든 밤\n많으셨지요",
+        "body": "",
+        "narration": "올해, 잠 못 든 밤 많으셨지요."
       },
       {
-        "type": "outro",
+        "kind": "point",
+        "tag": "",
+        "title": "정말 수고\n많으셨어요",
+        "body": "",
+        "narration": "정말, 수고 많으셨어요."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "2027년은\n양의 해",
+        "body": "",
+        "narration": "2027년은, 양의 해입니다."
+      },
+      {
+        "kind": "point",
+        "tag": "",
+        "title": "복 하나! 복 둘! 복 셋!",
+        "body": "",
+        "narration": "복 하나, 복 둘, 복 셋!"
+      },
+      {
         "kind": "cta",
-        "title": "새해에도 일을 덜어\n드리는 도구를 만들게요",
-        "body": "Olkiv Labs 드림",
-        "items": [],
-        "narration": "새해에도, 일을 덜어 드리는 도구를 만들겠습니다."
+        "tag": "",
+        "title": "새해 복\n많이 받으세요",
+        "body": "",
+        "narration": "새해 복 많이 받으세요."
       }
     ],
-    "scenes": [
-      {
-        "type": "year",
-        "kind": "cover",
-        "title": "올 한 해,\n*수고* 많으셨습니다",
-        "body": "가게에서, 사무실에서, 현장에서",
-        "items": [],
-        "narration": "올 한 해, 정말 수고 많으셨습니다."
-      },
-      {
-        "type": "off",
-        "kind": "point",
-        "title": "남은 일은\n잠시 *꺼 두세요*",
-        "body": "견적도 정산도, 새해에 다시 켜면 됩니다",
-        "items": [
-          "견적서",
-          "정산",
-          "재고표",
-          "예약 문의"
-        ],
-        "narration": "남은 일은 잠시 꺼 두고, 오늘 밤은 푹 쉬세요."
-      },
-      {
-        "type": "count",
-        "kind": "point",
-        "title": "2027년까지",
-        "body": "",
-        "items": [],
-        "narration": ""
-      },
-      {
-        "type": "newyear",
-        "kind": "point",
-        "title": "새해 복\n*많이 받으세요*",
-        "body": "바라는 일이 술술 풀리는 한 해가 되길 바랍니다",
-        "items": [],
-        "narration": "새해 복 많이 받으세요!"
-      },
-      {
-        "type": "outro",
-        "kind": "cta",
-        "title": "새해에도 일을 덜어\n드리는 도구를 만들게요",
-        "body": "Olkiv Labs 드림",
-        "items": [],
-        "narration": "새해에도, 일을 덜어 드리는 도구를 만들겠습니다."
-      }
-    ],
-    "threads_text": "올 한 해, 정말 수고 많으셨습니다.\n\n견적서도 정산도 재고표도 오늘 밤만큼은 잠시 꺼 두세요. 새해에 다시 켜면 됩니다.\n\n🎆 새해 복 많이 받으세요. 2027년에는 바라는 일이 술술 풀리는 한 해가 되길 바랍니다.\n\n새해에 가장 먼저 덜어내고 싶은 일은 무엇인가요?",
-    "instagram_caption": "🎆 올 한 해, 정말 수고 많으셨습니다.\n\n가게에서, 사무실에서, 현장에서 하루하루를 채워 온 모든 분께 새해 인사를 전합니다.\n\n견적서도 정산도 재고표도 오늘 밤만큼은 잠시 꺼 두세요. 새해에 다시 켜면 됩니다.\n\n2027년, 새해 복 많이 받으세요. Olkiv Labs는 새해에도 일을 덜어 드리는 도구를 만들겠습니다.\n\n💬 새해에 가장 먼저 덜어내고 싶은 일은 무엇인가요? 댓글로 들려주세요.",
+    "threads_text": "양 한 마리, 양 두 마리, 양 세 마리…\n\n올해 이런저런 걱정에 잠 못 든 밤, 많으셨지요.\n정말 수고 많으셨어요.\n\n2027년은 양의 해입니다. 밤마다 세던 그 양들이 이번엔 복을 들고 갑니다. 🐑\n\n복 하나, 복 둘, 복 셋. 새해 복 많이 받으세요.",
+    "instagram_caption": "양 한 마리, 양 두 마리, 양 세 마리… 🐑\n\n올해 이런저런 걱정에 잠 못 든 밤, 많으셨지요.\n정말 수고 많으셨어요.\n\n2027년은 양의 해입니다.\n밤마다 세던 그 양들이 이번엔 복을 들고 갑니다.\n\n복 하나, 복 둘, 복 셋.\n새해 복 많이 받으세요.\n\nOlkiv Labs 드림",
     "hashtags": [
       "#새해인사",
       "#새해복많이받으세요",
       "#2027년",
-      "#수고하셨습니다",
-      "#소상공인",
-      "#자영업자",
-      "#직장인",
-      "#업무자동화",
-      "#OlkivLabs"
+      "#양의해",
+      "#수고했어올해도"
     ],
     "audio": {
-      "music": "upbeat",
+      "music": "warm",
       "narration": true,
-      "reason": "차분한 연말 인사로 시작해 카운트다운 뒤 경쾌한 음악으로 바뀝니다."
+      "reason": "자장가 같은 오르골로 시작해, 해가 뜨면 밝은 왈츠로 바뀝니다."
     }
   },
   "media": {
     "type": "reel",
-    "style": "motion",
-    "video": "reel.mp4",
-    "cover": "reel-cover.jpg",
-    "duration": 20.6,
+    "video": "sheep-reel.mp4",
+    "cover": "sheep-cover.jpg",
+    "duration": 25.8,
     "audio": {
       "music": {
-        "mood": "upbeat",
+        "mood": "warm",
         "source": "generated"
       },
       "narration": {
         "engine": "supertonic",
-        "voice": "F2"
+        "voice": "F3"
       }
     }
   },
