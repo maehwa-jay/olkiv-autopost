@@ -171,6 +171,39 @@
         "permalink": "https://www.instagram.com/p/DhmNmNjDVS8/",
         "at": "2026-12-31T03:00:52.627Z"
       }
+    },
+    "2026-12-31_1230": {
+      "topicId": "pain-ask",
+      "format": "reel",
+      "role": "brand",
+      "style": "motion",
+      "headline": "답장하려고 보니\n다른 가게 예약",
+      "threads": {
+        "id": "18004219089103038",
+        "permalink": "https://www.threads.com/@olkivlabs/post/DhnBAXlg3Ez",
+        "at": "2026-12-31T10:30:24.033Z"
+      },
+      "instagram": {
+        "id": "18008029932031898",
+        "permalink": "https://www.instagram.com/reel/DhnBEldN6Mu/",
+        "at": "2026-12-31T10:31:17.755Z"
+      }
+    },
+    "2026-12-31_1930": {
+      "topicId": "ai-2026-12-31_1930",
+      "format": "carousel",
+      "role": "ai",
+      "headline": "엑셀 수식 몰라도\n말로 만드는\n매출표",
+      "threads": {
+        "id": "18106225793450291",
+        "permalink": "https://www.threads.com/@olkivlabs/post/DhnBRkEFk4b",
+        "at": "2026-12-31T10:32:24.864Z"
+      },
+      "instagram": {
+        "id": "18095120720418948",
+        "permalink": "https://www.instagram.com/p/DhnBWdxjiVb/",
+        "at": "2026-12-31T10:33:01.330Z"
+      }
     }
   }
 }
