@@ -2,20 +2,20 @@
 
 **Olkiv 홍보** · **형식**: 릴스 · **주제**: 새해 인사 · `newyear-2027` · 잠 못 들 때 세던 양들이 복을 들고 오는 이야기
 
-<a href="https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel.mp4"><img src="https://raw.githubusercontent.com/maehwa-jay/olkiv-autopost/main/drafts/2026-12-31/sheep-cover.jpg" width="270" alt="릴스 커버"></a>
+<a href="https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel-v2.mp4"><img src="https://raw.githubusercontent.com/maehwa-jay/olkiv-autopost/main/drafts/2026-12-31/sheep-cover.jpg" width="270" alt="릴스 커버"></a>
 
-▶️ [영상 보기 (25.8초)](https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel.mp4)
+▶️ [영상 보기 (25.8초)](https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel-v2.mp4)
 
-**소리**: 음악 따뜻 (자체 합성, 저작권 없음) · 나레이션 있음 (supertonic · F3)
+**소리**: 음악 따뜻 (자체 합성, 저작권 없음) · 나레이션 있음 (google · ko-KR-Chirp3-HD-Achernar)
 > Claude의 판단: 자장가 같은 오르골로 시작해, 해가 뜨면 밝은 왈츠로 바뀝니다.
 
 <details><summary>나레이션 대본</summary>
 
 1. 양 한 마리. 양 두 마리. 양 세 마리.
-2. 올해, 잠 못 든 밤 많으셨지요.
+2. 올해, 잠 못 든 밤 많으셨지요?
 3. 정말, 수고 많으셨어요.
-4. 2027년은, 양의 해입니다.
-5. 복 하나, 복 둘, 복 셋!
+4. 2027년은, 양의 해래요.
+5. (없음)
 6. 새해 복 많이 받으세요.
 </details>
 
