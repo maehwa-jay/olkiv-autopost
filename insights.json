@@ -176,6 +176,24 @@
         "snapshots": [],
         "error": "GET /v27.0/18339714817263367/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
       }
+    },
+    "2026-12-31_0800": {
+      "slot": "오전",
+      "slotKey": "morning",
+      "format": "carousel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "AI 홍보 영상,\n표시해야 할까?",
+      "threads": {
+        "publishedAt": "2026-12-31T02:59:41.124Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18134654557856171/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-31T03:00:52.627Z",
+        "snapshots": [],
+        "error": "GET /v27.0/17920091442568118/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
     }
   }
 }
