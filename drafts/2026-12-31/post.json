@@ -33,7 +33,7 @@
         "tag": "",
         "title": "올해, 잠 못 든 밤\n많으셨지요",
         "body": "",
-        "narration": "올해, 잠 못 든 밤 많으셨지요."
+        "narration": "올해, 잠 못 든 밤 많으셨지요?"
       },
       {
         "kind": "point",
@@ -47,14 +47,14 @@
         "tag": "",
         "title": "2027년은\n양의 해",
         "body": "",
-        "narration": "2027년은, 양의 해입니다."
+        "narration": "2027년은, 양의 해래요."
       },
       {
         "kind": "point",
         "tag": "",
         "title": "복 하나! 복 둘! 복 셋!",
         "body": "",
-        "narration": "복 하나, 복 둘, 복 셋!"
+        "narration": ""
       },
       {
         "kind": "cta",
@@ -81,7 +81,7 @@
   },
   "media": {
     "type": "reel",
-    "video": "sheep-reel.mp4",
+    "video": "sheep-reel-v2.mp4",
     "cover": "sheep-cover.jpg",
     "duration": 25.8,
     "audio": {
@@ -90,8 +90,8 @@
         "source": "generated"
       },
       "narration": {
-        "engine": "supertonic",
-        "voice": "F3"
+        "engine": "google",
+        "voice": "ko-KR-Chirp3-HD-Achernar"
       }
     }
   },
