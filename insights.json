@@ -194,6 +194,60 @@
         "snapshots": [],
         "error": "GET /v27.0/17920091442568118/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
       }
+    },
+    "2026-12-31_1230": {
+      "slot": "오후",
+      "slotKey": "afternoon",
+      "format": "motion",
+      "role": "brand",
+      "topic": "고민 공감",
+      "headline": "답장하려고 보니\n다른 가게 예약",
+      "threads": {
+        "publishedAt": "2026-12-31T10:30:24.033Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18004219089103038/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-31T10:31:17.755Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18008029932031898/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
+    },
+    "2026-12-31_1930": {
+      "slot": "저녁",
+      "slotKey": "evening",
+      "format": "carousel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "엑셀 수식 몰라도\n말로 만드는\n매출표",
+      "threads": {
+        "publishedAt": "2026-12-31T10:32:24.864Z",
+        "snapshots": [],
+        "error": "GET /v1.0/18106225793450291/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-31T10:33:01.330Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18095120720418948/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
+    },
+    "2026-12-31": {
+      "slot": "밤",
+      "slotKey": "newyear",
+      "format": "reel",
+      "role": "brand",
+      "topic": "새해 인사",
+      "headline": "양 한 마리, 양 두 마리, 양 세 마리…",
+      "threads": {
+        "publishedAt": "2026-12-31T14:32:17.626Z",
+        "snapshots": [],
+        "error": "GET /v1.0/17907943785377175/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-31T14:33:03.511Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18014677559784058/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
     }
   }
 }
