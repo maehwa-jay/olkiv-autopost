@@ -66,6 +66,8 @@ jobs:
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           DRAFT_DATE: ${{ steps.check.outputs.date }}
           SLOTS: ${{ inputs.slots }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_SCRAP_CHANNEL_ID: ${{ vars.SLACK_SCRAP_CHANNEL_ID }}
         run: node src/generate-draft.js
       - name: 초안 커밋 (이미지·영상이 공개 URL로 열리도록)
         id: commit

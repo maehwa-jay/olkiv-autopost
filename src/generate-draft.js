@@ -15,6 +15,7 @@ import { renderCards, renderReel } from "./render-media.js";
 import { buildIssueBody } from "./issue-body.js";
 import { pickTopics, loadTopics, pickAiFallback } from "./topics.js";
 import { researchAiTopics } from "./research-ai.js";
+import { loadScraps, markScrap } from "./scraps.js";
 
 const MOCK = process.argv.includes("--mock");
 
@@ -140,6 +141,7 @@ async function main() {
   const brandSlots = slots.filter((s) => s.role !== "ai");
   const aiSlots = slots.filter((s) => s.role === "ai");
   const picks = pickTopics({ slots: brandSlots, recent, queue, catalog, seed: seedOf(date) });
+  let scrapReviews = [];
 
   // AI 칸: 하루 한 번 웹에서 소식을 찾아 칸에 나눈다 (가장 좋은 소식을 릴스 칸에). 모자라면 기본 설명 주제로 채운다
   if (aiSlots.length) {
@@ -148,8 +150,16 @@ async function main() {
       found = aiSlots.map(() => MOCK_RESEARCH);
     } else {
       const avoid = recent.filter((r) => r.aiTitle).slice(0, 30).map((r) => ({ title: r.aiTitle, sources: r.sources }));
+      let scraps = [];
       try {
-        found = (await researchAiTopics({ date, count: aiSlots.length, avoid })).topics;
+        scraps = await loadScraps();
+      } catch (e) {
+        log("scraps.error", { message: e.message });
+      }
+      try {
+        const r = await researchAiTopics({ date, count: aiSlots.length, avoid, scraps });
+        found = r.topics;
+        scrapReviews = r.reviews;
       } catch (e) {
         log("research.error", { date, message: e.message });
       }
@@ -171,14 +181,27 @@ async function main() {
   const recentHeadlines = recent.slice(0, 21).map((r) => r.headline).filter(Boolean);
 
   let failed = 0;
+  const usedScraps = new Set();
   for (const slot of slots) {
+    const topic = picks.get(slot.id);
     try {
-      const post = await makeDraft({ slot, topic: picks.get(slot.id), brand, recentHeadlines });
+      const post = await makeDraft({ slot, topic, brand, recentHeadlines });
       recentHeadlines.unshift(post.slides[0].title);
+      const ts = topic?.research?.scrap_ts;
+      if (ts) {
+        usedScraps.add(ts);
+        await markScrap(ts, "used", `✅ ${slotTitle(slot)} AI 주목 초안으로 만들었어요. 승인은 초안 채널에서 해 주세요.`);
+      }
     } catch (e) {
       failed++;
       log("draft.error", { id: slot.id, message: e.message });
     }
+  }
+  // 나머지 스크랩: 쓰지 않기로 한 것은 💤 + 이유, 보류한 것은 👀 (다음 날 다시 검토)
+  for (const r of scrapReviews) {
+    if (usedScraps.has(r.ts)) continue;
+    if (r.decision === "skip") await markScrap(r.ts, "skip", `💤 이번엔 쓰지 않을게요: ${r.reason}`);
+    else await markScrap(r.ts, "later");
   }
   if (failed) process.exitCode = 1;
 }

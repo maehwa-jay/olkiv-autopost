@@ -9,7 +9,8 @@ function sourceSection(topic) {
   if (topic.kind !== "ai") return "";
   if (topic.fallback || !topic.sources?.length) return "\n> ℹ️ 웹에서 쓸 만한 소식을 찾지 못해 기본 설명 주제로 썼습니다.\n";
   const r = topic.research;
-  return `\n**소식**: ${r.title} (${r.published || "날짜 미상"})
+  const from = r.scrap_ts ? "📎 Slack 스크랩에서 고른 글입니다.\n" : "";
+  return `\n${from}**소식**: ${r.title} (${r.published || "날짜 미상"})
 <details><summary>Claude가 확인한 사실과 출처 (게시 전에 한 번 확인하세요)</summary>
 
 ${r.facts.map((f) => `- ${f}`).join("\n")}

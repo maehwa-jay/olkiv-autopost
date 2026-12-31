@@ -54,7 +54,7 @@ export function draftBlocks({ date, post, media, issueNumber, issueUrl, url }) {
     const role = post.slot?.role ? `*${ROLE_LABEL[post.slot.role]}* · ` : "";
     const t = post.topic;
     const src = t.kind === "ai" && t.sources?.length ? `\n출처: ${t.sources.map((x) => `<${x.url}|${esc(x.name)}>`).join(", ")}` : t.kind === "ai" ? "\n(웹 소식을 못 찾아 기본 설명 주제로 씀)" : "";
-    const head = t.kind === "ai" && t.research ? `소식: ${esc(t.research.title)}` : `주제: ${t.pillar}${req}${angle}`;
+    const head = t.kind === "ai" && t.research ? `${t.research.scrap_ts ? "📎 스크랩 · " : ""}소식: ${esc(t.research.title)}` : `주제: ${t.pillar}${req}${angle}`;
     blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: `${role}${head}${src}` }] });
   }
   const img = m.type === "reel" ? m.cover : m.images[0];
@@ -144,7 +144,7 @@ function toMrkdwn(md) {
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "<$2|$1>");
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     // Slack 알림 실패가 초안·게시 자체를 망치지 않게, 로그만 남기고 0으로 끝낸다
     log("slack.error", { error: e.message });

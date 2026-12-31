@@ -82,6 +82,12 @@ await check("Slack", ["SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID"], async () => {
   return `${d.team} 워크스페이스 · 봇 @${d.user} · 채널 ${process.env.SLACK_CHANNEL_ID}`;
 });
 
+await check("스크랩 채널", ["SLACK_BOT_TOKEN", "SLACK_SCRAP_CHANNEL_ID"], async () => {
+  const { loadScraps } = await import("./scraps.js");
+  const list = await loadScraps();
+  return `읽기 정상 · 처리 전 스크랩 ${list.length}개`;
+});
+
 await check("나레이션 (Google TTS)", ["GOOGLE_TTS_API_KEY"], async () => {
   const voice = process.env.TTS_VOICE || "ko-KR-Neural2-A";
   const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(process.env.GOOGLE_TTS_API_KEY)}`, {

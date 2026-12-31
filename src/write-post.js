@@ -197,21 +197,22 @@ slides는 cover 1개 → point 2~4개 → cta 1개 (총 4~6장면). 장면당 3~
 - 나레이션을 넣지 않으면 모든 narration은 빈 문자열입니다.`,
 };
 
-function cliArgs(schema, { system = SYSTEM, tools = [] } = {}) {
+function cliArgs(schema, { system = SYSTEM, tools = [], allowed } = {}) {
   // 기본은 글쓰기만: 도구·MCP·스킬·설정 파일을 모두 끈다 (입력 토큰도 최소화). tools를 주면 그 도구만 허용
+  // allowed로 허용 범위를 좁힐 수 있다 (예: Read(./.scrap-tmp/**) — 그 폴더만 읽기)
   return [
     "-p", "--model", MODEL, "--effort", "medium",
     "--system-prompt", system,
-    "--tools", tools.join(","), ...(tools.length ? ["--allowedTools", tools.join(",")] : []),
+    "--tools", tools.join(","), ...(tools.length ? ["--allowedTools", (allowed || tools).join(",")] : []),
     "--strict-mcp-config", "--disable-slash-commands",
     "--setting-sources", "", "--no-session-persistence",
     "--output-format", "json", "--json-schema", JSON.stringify(schema),
   ];
 }
 
-export function runClaude(prompt, schema, { timeoutMs = 5 * 60 * 1000, system, tools } = {}) {
+export function runClaude(prompt, schema, { timeoutMs = 5 * 60 * 1000, system, tools, allowed } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("claude", cliArgs(schema, { system, tools }), { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("claude", cliArgs(schema, { system, tools, allowed }), { stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
     child.stdout.on("data", (d) => (out += d));

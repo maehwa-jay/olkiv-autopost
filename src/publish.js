@@ -98,7 +98,7 @@ export async function publishIssue(body, { dry = false } = {}) {
 }
 
 // 직접 실행: ISSUE_BODY="..." node src/publish.js  또는  --issue-file <파일> [--dry-run]
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const fileArg = process.argv[process.argv.indexOf("--issue-file") + 1];
   const body = process.env.ISSUE_BODY ?? (process.argv.includes("--issue-file") ? await readFile(path.resolve(fileArg), "utf8") : null);
   if (!body) {

@@ -4,3 +4,5 @@ node_modules/
 .publish-result.md
 .publish-ran
 .slack-ts
+docs/*.pptx
+.scrap-tmp/
