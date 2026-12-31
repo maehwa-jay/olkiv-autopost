@@ -1,47 +1,52 @@
 ## 12/31(목) 밤 23:30 게시 예정
 
-**Olkiv 홍보** · **형식**: 3D 모션 릴스 · **주제**: 새해 인사 · `newyear-2027` · 올 한 해 수고에 감사하고 새해 복을 전하는 인사
+**Olkiv 홍보** · **형식**: 릴스 · **주제**: 새해 인사 · `newyear-2027` · 잠 못 들 때 세던 양들이 복을 들고 오는 이야기
 
-<a href="https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/reel.mp4"><img src="https://raw.githubusercontent.com/maehwa-jay/olkiv-autopost/main/drafts/2026-12-31/reel-cover.jpg" width="270" alt="릴스 커버"></a>
+<a href="https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel.mp4"><img src="https://raw.githubusercontent.com/maehwa-jay/olkiv-autopost/main/drafts/2026-12-31/sheep-cover.jpg" width="270" alt="릴스 커버"></a>
 
-▶️ [영상 보기 (20.6초)](https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/reel.mp4)
+▶️ [영상 보기 (25.8초)](https://cdn.jsdelivr.net/gh/maehwa-jay/olkiv-autopost@main/drafts/2026-12-31/sheep-reel.mp4)
 
-**소리**: 음악 경쾌 (자체 합성, 저작권 없음) · 나레이션 있음 (supertonic · F2)
-> Claude의 판단: 차분한 연말 인사로 시작해 카운트다운 뒤 경쾌한 음악으로 바뀝니다.
+**소리**: 음악 따뜻 (자체 합성, 저작권 없음) · 나레이션 있음 (supertonic · F3)
+> Claude의 판단: 자장가 같은 오르골로 시작해, 해가 뜨면 밝은 왈츠로 바뀝니다.
 
 <details><summary>나레이션 대본</summary>
 
-1. 올 한 해, 정말 수고 많으셨습니다.
-2. 남은 일은 잠시 꺼 두고, 오늘 밤은 푹 쉬세요.
-3. (없음)
-4. 새해 복 많이 받으세요!
-5. 새해에도, 일을 덜어 드리는 도구를 만들겠습니다.
+1. 양 한 마리. 양 두 마리. 양 세 마리.
+2. 올해, 잠 못 든 밤 많으셨지요.
+3. 정말, 수고 많으셨어요.
+4. 2027년은, 양의 해입니다.
+5. 복 하나, 복 둘, 복 셋!
+6. 새해 복 많이 받으세요.
 </details>
 
 ### Threads
 <!-- THREADS_START -->
-올 한 해, 정말 수고 많으셨습니다.
+양 한 마리, 양 두 마리, 양 세 마리…
 
-견적서도 정산도 재고표도 오늘 밤만큼은 잠시 꺼 두세요. 새해에 다시 켜면 됩니다.
+올해 이런저런 걱정에 잠 못 든 밤, 많으셨지요.
+정말 수고 많으셨어요.
 
-🎆 새해 복 많이 받으세요. 2027년에는 바라는 일이 술술 풀리는 한 해가 되길 바랍니다.
+2027년은 양의 해입니다. 밤마다 세던 그 양들이 이번엔 복을 들고 갑니다. 🐑
 
-새해에 가장 먼저 덜어내고 싶은 일은 무엇인가요?
+복 하나, 복 둘, 복 셋. 새해 복 많이 받으세요.
 <!-- THREADS_END -->
 
 ### Instagram 캡션
 <!-- IG_START -->
-🎆 올 한 해, 정말 수고 많으셨습니다.
+양 한 마리, 양 두 마리, 양 세 마리… 🐑
 
-가게에서, 사무실에서, 현장에서 하루하루를 채워 온 모든 분께 새해 인사를 전합니다.
+올해 이런저런 걱정에 잠 못 든 밤, 많으셨지요.
+정말 수고 많으셨어요.
 
-견적서도 정산도 재고표도 오늘 밤만큼은 잠시 꺼 두세요. 새해에 다시 켜면 됩니다.
+2027년은 양의 해입니다.
+밤마다 세던 그 양들이 이번엔 복을 들고 갑니다.
 
-2027년, 새해 복 많이 받으세요. Olkiv Labs는 새해에도 일을 덜어 드리는 도구를 만들겠습니다.
+복 하나, 복 둘, 복 셋.
+새해 복 많이 받으세요.
 
-💬 새해에 가장 먼저 덜어내고 싶은 일은 무엇인가요? 댓글로 들려주세요.
+Olkiv Labs 드림
 
-#새해인사 #새해복많이받으세요 #2027년 #수고하셨습니다 #소상공인 #자영업자 #직장인 #업무자동화 #OlkivLabs
+#새해인사 #새해복많이받으세요 #2027년 #양의해 #수고했어올해도
 <!-- IG_END -->
 
 ---
