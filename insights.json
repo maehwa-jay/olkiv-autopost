@@ -248,6 +248,42 @@
         "snapshots": [],
         "error": "GET /v27.0/18014677559784058/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
       }
+    },
+    "2027-01-01_0800": {
+      "slot": "오전",
+      "slotKey": "morning",
+      "format": "carousel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "우리 가게 자랑,\n손님 리뷰에\n이미 있습니다",
+      "threads": {
+        "publishedAt": "2026-12-31T23:37:06.666Z",
+        "snapshots": [],
+        "error": "GET /v1.0/17925641994541463/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2026-12-31T23:38:19.684Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18101766797405297/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
+    },
+    "2027-01-01_1230": {
+      "slot": "오후",
+      "slotKey": "afternoon",
+      "format": "reel",
+      "role": "ai",
+      "topic": "AI 주목",
+      "headline": "새해 목표가\nAI 배우기라면",
+      "threads": {
+        "publishedAt": "2027-01-01T04:04:27.082Z",
+        "snapshots": [],
+        "error": "GET /v1.0/17979419862198457/insights 실패 (403): Application does not have permission for this action [code 10]"
+      },
+      "instagram": {
+        "publishedAt": "2027-01-01T04:05:31.070Z",
+        "snapshots": [],
+        "error": "GET /v27.0/18039292586886882/insights 실패 (400): (#10) Application does not have permission for this action [code 10]"
+      }
     }
   }
 }
